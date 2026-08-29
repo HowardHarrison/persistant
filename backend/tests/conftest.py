@@ -1,0 +1,37 @@
+"""Shared pytest fixtures."""
+
+import pytest
+from fastapi.testclient import TestClient
+
+from persistant.config import Settings
+from persistant.main import create_app
+
+
+@pytest.fixture
+def settings() -> Settings:
+    """Return test settings that do not require external services.
+
+    Returns:
+        Settings: Deterministic settings for unit/API tests.
+    """
+    return Settings(
+        app_name="persistant-test",
+        app_env="test",
+        debug=True,
+        api_prefix="/api/v1",
+    )
+
+
+@pytest.fixture
+def client(settings: Settings) -> TestClient:
+    """Provide a FastAPI test client bound to test settings.
+
+    Args:
+        settings: Injected test settings.
+
+    Yields:
+        TestClient: Synchronous HTTP test client.
+    """
+    app = create_app(settings=settings)
+    with TestClient(app) as test_client:
+        yield test_client
