@@ -1,0 +1,30 @@
+---
+description: Route work to Persistant specialist agents and enforce development-branch + feature workflow.
+alwaysApply: true
+---
+
+# Persistant team routing
+
+Read `AGENTS.md` at the repo root before non-trivial work.
+
+## Branch
+
+All implementation happens on `development`. Never create a new git branch unless the user explicitly overrides this policy in the current message.
+
+## Role assignment
+
+| Request type | Primary agent | Also involve |
+|--------------|---------------|--------------|
+| New feature / cross-cutting | Solution Architect first | Frontend, Backend as split |
+| UI, layout, pages, UX copy | Frontend | Architect if navigation/IA changes |
+| API, domain, auth, DB | Backend | Architect if contract changes |
+| Docker, compose, deploy, CI | Backend | Architect for topology |
+| Security / threat / secrets | Backend | Architect for trust boundaries |
+| Business rules, roadmap, SAD | Solution Architect | — |
+
+Prefer invoking project agents under `.cursor/agents/` (`solution-architect`, `frontend`, `backend`).
+
+## Flow reminder
+
+Propose → user confirms → implement on `development` → self-check → independent verify.  
+Load `.cursor/skills/feature-workflow/SKILL.md` for the full checklist.

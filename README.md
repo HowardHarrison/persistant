@@ -2,6 +2,19 @@
 
 Local study workspace MVP (Cursor Hackathon build).
 
+## Cursor agents
+
+Team setup lives under `.cursor/` and is orchestrated by root [`AGENTS.md`](./AGENTS.md).
+
+| Agent | Invoke | Focus |
+|-------|--------|--------|
+| Solution Architect | `/solution-architect` | Business, system design, contracts |
+| Frontend | `/frontend` | React UI/UX |
+| Backend | `/backend` | API, Docker/DevOps, security |
+
+Docs: [`.cursor/docs/`](./.cursor/docs/README.md) · Skills: `.cursor/skills/`  
+All implementation goes on the **`development`** branch.
+
 ## Quick start with Docker
 
 Requires [Docker Desktop](https://www.docker.com/products/docker-desktop/).
