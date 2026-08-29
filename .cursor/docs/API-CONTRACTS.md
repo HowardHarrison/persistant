@@ -132,10 +132,88 @@ Success `200`:
 
 MVP stub returns the caller's `display_name` with zeros/empty arrays until domain data exists.
 
+## Progress
+
+**Status:** APPROVED  
+Auth: Bearer on all routes.  
+Journal under `/progress/notes` is **life journaling**, not Study Notes.
+
+### Hub — `GET /progress`
+
+```json
+{
+  "activity_count_month": 0,
+  "habit_count": 0,
+  "habits_checked_in_today": 0,
+  "journal_count": 0,
+  "year": 2026,
+  "month": 8
+}
+```
+
+### Calendar — `GET /progress/calendar?year=&month=`
+
+```json
+{
+  "year": 2026,
+  "month": 8,
+  "days": [{ "date": "2026-08-01", "activity_count": 0 }],
+  "activities": [
+    {
+      "id": "uuid",
+      "title": "string",
+      "notes": null,
+      "starts_at": "2026-08-01T09:00:00Z",
+      "ends_at": null
+    }
+  ]
+}
+```
+
+`POST /progress/calendar/activities` `{ title, notes?, starts_at, ends_at? }` → `201` activity  
+`PATCH /progress/calendar/activities/{id}` partial update → `200` activity  
+`DELETE /progress/calendar/activities/{id}` → `204`
+
+### Habits — `GET /progress/habits`
+
+```json
+{
+  "habits": [
+    { "id": "uuid", "name": "string", "checked_in_today": false, "created_at": "..." }
+  ]
+}
+```
+
+`POST /progress/habits` `{ name }` → `201`  
+`DELETE /progress/habits/{id}` → `204`  
+`POST /progress/habits/{id}/check-in` → `204` (idempotent for today)
+
+### Journal (path `/progress/notes` in UI) — `GET /progress/journal`
+
+```json
+{
+  "entries": [
+    {
+      "id": "uuid",
+      "title": "string",
+      "body": "string",
+      "entry_date": "2026-08-29",
+      "updated_at": "..."
+    }
+  ]
+}
+```
+
+`POST /progress/journal` `{ title, body, entry_date }` → `201`  
+`GET /progress/journal/{id}` → `200`  
+`PATCH /progress/journal/{id}` → `200`  
+`DELETE /progress/journal/{id}` → `204`
+
 ## Planned (not frozen)
 
-- Persist sessions in Postgres (users + AI credentials are Postgres when `PERSISTENCE_BACKEND=postgres`)
-- Progress / habits / notes / chat write APIs (dashboard will consume real data)
-- Streak & XP persistence for top bar
+- Persist sessions in Postgres
+- Habits 12-week heatmap
+- Wire Progress data into Dashboard overview
+- Study Notes module (separate from journal)
 
 Mark new endpoints **DRAFT** here before FE/BE parallel work.

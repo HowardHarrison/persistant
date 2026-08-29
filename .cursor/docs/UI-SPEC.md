@@ -1,6 +1,6 @@
 # UI-SPEC.md
 
-**Status:** APPROVED (shell)  
+**Status:** APPROVED (shell + dashboard + settings + progress)  
 **Owners:** Solution Architect (IA), Frontend (visual)
 
 ## Product UI direction
@@ -12,14 +12,14 @@ Self-improvement dashboard: Brilliant-like structure, Duolingo-like motivational
 | Region | Behavior |
 |--------|----------|
 | Top bar | Brand mark + name, streak + XP chips (mock), theme toggle, Settings, Sign out |
-| Sidebar (≥900px) | Primary nav from `nav-config`; Progress submenu when on `/progress/*` |
+| Sidebar (>=900px) | Primary nav from `nav-config`; Progress submenu when on `/progress/*` |
 | Main | Scrollable content, max width token `--shell-main-max-width` |
-| Bottom nav (&lt;900px) | Same primary destinations with icons + short labels |
+| Bottom nav (<900px) | Same primary destinations with icons + short labels |
 
 ## Primary destinations
 
 1. Dashboard `/`
-2. Progress `/progress` (+ Calendar, Habits, Notes)
+2. Progress `/progress` (+ Calendar, Habits, Journal at `/progress/notes`)
 3. Study Notes `/study-notes`
 4. Chat `/chat`
 5. Settings `/settings`
@@ -35,7 +35,7 @@ Self-improvement dashboard: Brilliant-like structure, Duolingo-like motivational
 |-------|----------|
 | AI provider | Provider select (`openai` MVP), password-style API key field |
 | Actions | Save (PUT), Remove (DELETE when configured) |
-| Status | “Not configured” or “Configured · openai · hint” — never show full key after save |
+| Status | Configured status with hint — never show full key after save |
 | States | Loading status · Saving · Error · Success toast/message |
 
 ## Dashboard `/` (APPROVED)
@@ -45,14 +45,21 @@ Self-improvement dashboard: Brilliant-like structure, Duolingo-like motivational
 | Greeting | Time-of-day hello + `display_name` from API |
 | Motivation | Streak days + XP chips from API |
 | Continue | CTA from `continue` or empty/disabled state |
-| Today’s plan | List bound to `today_plan` (empty copy when `[]`) |
-| Habits today | Rows/chips bound to `habits` |
+| Today plan | List bound to `today_plan` |
+| Habits today | Rows bound to `habits` |
 | Recent notes | Links bound to `recent_notes` |
 | States | Loading · Empty sections · Error · Success |
 
-## States to plan per interactive page
+## Progress (APPROVED)
 
-Loading · Empty · Error · Success — placeholders OK until feature build.
+| Route | Behavior |
+|-------|----------|
+| `/progress` | Hub with summary cards linking to Calendar, Habits, Journal |
+| `/progress/calendar` | Month grid + activity list; create/edit/delete (date+time) |
+| `/progress/habits` | Habit list; create; once-per-day check-in; delete |
+| `/progress/notes` | Life journal (not Study Notes): list + create/edit/delete |
+
+States: Loading · Empty · Error · Success on each page.
 
 ## UI gate
 

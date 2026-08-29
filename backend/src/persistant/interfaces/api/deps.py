@@ -20,11 +20,32 @@ from persistant.application.use_cases.get_health import GetHealthUseCase
 from persistant.application.use_cases.get_me import GetMeUseCase
 from persistant.application.use_cases.log_in import LogInUseCase
 from persistant.application.use_cases.log_out import LogOutUseCase
+from persistant.application.use_cases.progress import (
+    CheckInHabitUseCase,
+    CreateCalendarActivityUseCase,
+    CreateHabitUseCase,
+    CreateJournalEntryUseCase,
+    DeleteCalendarActivityUseCase,
+    DeleteHabitUseCase,
+    DeleteJournalEntryUseCase,
+    GetCalendarMonthUseCase,
+    GetJournalEntryUseCase,
+    GetProgressHubUseCase,
+    ListHabitsUseCase,
+    ListJournalEntriesUseCase,
+    UpdateCalendarActivityUseCase,
+    UpdateJournalEntryUseCase,
+)
 from persistant.application.use_cases.sign_up import SignUpUseCase
 from persistant.config import Settings, get_settings
 from persistant.domain.exceptions import AppError, UnauthenticatedError
 from persistant.domain.ports.ai_credential_repository_port import AiCredentialRepositoryPort
 from persistant.domain.ports.password_hasher_port import PasswordHasherPort
+from persistant.domain.ports.progress_repository_port import (
+    CalendarActivityRepositoryPort,
+    HabitRepositoryPort,
+    JournalEntryRepositoryPort,
+)
 from persistant.domain.ports.secret_cipher_port import SecretCipherPort
 from persistant.domain.ports.session_repository_port import SessionRepositoryPort
 from persistant.domain.ports.user_repository_port import UserRepositoryPort
@@ -35,6 +56,11 @@ from persistant.infrastructure.persistence.database import (
 from persistant.infrastructure.persistence.memory_ai_credential_repository import (
     InMemoryAiCredentialRepository,
 )
+from persistant.infrastructure.persistence.memory_progress_repository import (
+    InMemoryCalendarActivityRepository,
+    InMemoryHabitRepository,
+    InMemoryJournalEntryRepository,
+)
 from persistant.infrastructure.persistence.memory_session_repository import (
     InMemorySessionRepository,
 )
@@ -44,6 +70,11 @@ from persistant.infrastructure.persistence.memory_user_repository import (
 from persistant.infrastructure.persistence.models import Base
 from persistant.infrastructure.persistence.postgres_ai_credential_repository import (
     PostgresAiCredentialRepository,
+)
+from persistant.infrastructure.persistence.postgres_progress_repository import (
+    PostgresCalendarActivityRepository,
+    PostgresHabitRepository,
+    PostgresJournalEntryRepository,
 )
 from persistant.infrastructure.persistence.postgres_user_repository import (
     PostgresUserRepository,
@@ -200,6 +231,158 @@ def get_get_dashboard_use_case(request: Request) -> GetDashboardUseCase:
     )
 
 
+def get_calendar_repository(request: Request) -> CalendarActivityRepositoryPort:
+    """Resolve calendar activity repository."""
+    repo = getattr(request.app.state, "calendar_repository", None)
+    if repo is None:
+        raise RuntimeError("Calendar repository is not configured.")
+    return repo  # type: ignore[no-any-return]
+
+
+def get_habit_repository(request: Request) -> HabitRepositoryPort:
+    """Resolve habit repository."""
+    repo = getattr(request.app.state, "habit_repository", None)
+    if repo is None:
+        raise RuntimeError("Habit repository is not configured.")
+    return repo  # type: ignore[no-any-return]
+
+
+def get_journal_repository(request: Request) -> JournalEntryRepositoryPort:
+    """Resolve journal repository."""
+    repo = getattr(request.app.state, "journal_repository", None)
+    if repo is None:
+        raise RuntimeError("Journal repository is not configured.")
+    return repo  # type: ignore[no-any-return]
+
+
+def get_get_progress_hub_use_case(request: Request) -> GetProgressHubUseCase:
+    """Construct progress hub use case."""
+    return GetProgressHubUseCase(
+        users=get_user_repository(request),
+        sessions=get_session_repository(request),
+        calendar=get_calendar_repository(request),
+        habits=get_habit_repository(request),
+        journal=get_journal_repository(request),
+    )
+
+
+def get_get_calendar_month_use_case(request: Request) -> GetCalendarMonthUseCase:
+    """Construct calendar month use case."""
+    return GetCalendarMonthUseCase(
+        users=get_user_repository(request),
+        sessions=get_session_repository(request),
+        calendar=get_calendar_repository(request),
+    )
+
+
+def get_create_calendar_activity_use_case(request: Request) -> CreateCalendarActivityUseCase:
+    """Construct create calendar activity use case."""
+    return CreateCalendarActivityUseCase(
+        users=get_user_repository(request),
+        sessions=get_session_repository(request),
+        calendar=get_calendar_repository(request),
+    )
+
+
+def get_update_calendar_activity_use_case(request: Request) -> UpdateCalendarActivityUseCase:
+    """Construct update calendar activity use case."""
+    return UpdateCalendarActivityUseCase(
+        users=get_user_repository(request),
+        sessions=get_session_repository(request),
+        calendar=get_calendar_repository(request),
+    )
+
+
+def get_delete_calendar_activity_use_case(request: Request) -> DeleteCalendarActivityUseCase:
+    """Construct delete calendar activity use case."""
+    return DeleteCalendarActivityUseCase(
+        users=get_user_repository(request),
+        sessions=get_session_repository(request),
+        calendar=get_calendar_repository(request),
+    )
+
+
+def get_list_habits_use_case(request: Request) -> ListHabitsUseCase:
+    """Construct list habits use case."""
+    return ListHabitsUseCase(
+        users=get_user_repository(request),
+        sessions=get_session_repository(request),
+        habits=get_habit_repository(request),
+    )
+
+
+def get_create_habit_use_case(request: Request) -> CreateHabitUseCase:
+    """Construct create habit use case."""
+    return CreateHabitUseCase(
+        users=get_user_repository(request),
+        sessions=get_session_repository(request),
+        habits=get_habit_repository(request),
+    )
+
+
+def get_delete_habit_use_case(request: Request) -> DeleteHabitUseCase:
+    """Construct delete habit use case."""
+    return DeleteHabitUseCase(
+        users=get_user_repository(request),
+        sessions=get_session_repository(request),
+        habits=get_habit_repository(request),
+    )
+
+
+def get_check_in_habit_use_case(request: Request) -> CheckInHabitUseCase:
+    """Construct habit check-in use case."""
+    return CheckInHabitUseCase(
+        users=get_user_repository(request),
+        sessions=get_session_repository(request),
+        habits=get_habit_repository(request),
+    )
+
+
+def get_list_journal_entries_use_case(request: Request) -> ListJournalEntriesUseCase:
+    """Construct list journal use case."""
+    return ListJournalEntriesUseCase(
+        users=get_user_repository(request),
+        sessions=get_session_repository(request),
+        journal=get_journal_repository(request),
+    )
+
+
+def get_get_journal_entry_use_case(request: Request) -> GetJournalEntryUseCase:
+    """Construct get journal entry use case."""
+    return GetJournalEntryUseCase(
+        users=get_user_repository(request),
+        sessions=get_session_repository(request),
+        journal=get_journal_repository(request),
+    )
+
+
+def get_create_journal_entry_use_case(request: Request) -> CreateJournalEntryUseCase:
+    """Construct create journal entry use case."""
+    return CreateJournalEntryUseCase(
+        users=get_user_repository(request),
+        sessions=get_session_repository(request),
+        journal=get_journal_repository(request),
+    )
+
+
+def get_update_journal_entry_use_case(request: Request) -> UpdateJournalEntryUseCase:
+    """Construct update journal entry use case."""
+    return UpdateJournalEntryUseCase(
+        users=get_user_repository(request),
+        sessions=get_session_repository(request),
+        journal=get_journal_repository(request),
+    )
+
+
+def get_delete_journal_entry_use_case(request: Request) -> DeleteJournalEntryUseCase:
+    """Construct delete journal entry use case."""
+    return DeleteJournalEntryUseCase(
+        users=get_user_repository(request),
+        sessions=get_session_repository(request),
+        journal=get_journal_repository(request),
+    )
+
+
 def _resolve_fernet_key(settings: Settings) -> str:
     """Return a Fernet key from settings, or an ephemeral key for memory mode."""
     if settings.secrets_fernet_key.strip():
@@ -245,6 +428,13 @@ async def app_lifespan(app: FastAPI) -> AsyncIterator[None]:
             overrides.get("ai_credential_repository")
             or InMemoryAiCredentialRepository(cipher)
         )
+        app.state.calendar_repository = (
+            overrides.get("calendar_repository") or InMemoryCalendarActivityRepository()
+        )
+        app.state.habit_repository = overrides.get("habit_repository") or InMemoryHabitRepository()
+        app.state.journal_repository = (
+            overrides.get("journal_repository") or InMemoryJournalEntryRepository()
+        )
     elif settings.persistence_backend == "postgres":
         engine, session_factory = await _init_postgres(settings)
         app.state.db_engine = engine
@@ -254,9 +444,15 @@ async def app_lifespan(app: FastAPI) -> AsyncIterator[None]:
             session_factory,
             cipher,
         )
+        app.state.calendar_repository = PostgresCalendarActivityRepository(session_factory)
+        app.state.habit_repository = PostgresHabitRepository(session_factory)
+        app.state.journal_repository = PostgresJournalEntryRepository(session_factory)
     else:
         app.state.user_repository = InMemoryUserRepository()
         app.state.ai_credential_repository = InMemoryAiCredentialRepository(cipher)
+        app.state.calendar_repository = InMemoryCalendarActivityRepository()
+        app.state.habit_repository = InMemoryHabitRepository()
+        app.state.journal_repository = InMemoryJournalEntryRepository()
 
     try:
         yield

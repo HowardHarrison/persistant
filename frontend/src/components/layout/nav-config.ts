@@ -45,7 +45,7 @@ export const PRIMARY_NAV: readonly NavItem[] = [
     children: [
       { to: ROUTES.progress.calendar, label: 'Calendar' },
       { to: ROUTES.progress.habits, label: 'Habits Track' },
-      { to: ROUTES.progress.notes, label: 'Notes' },
+      { to: ROUTES.progress.notes, label: 'Journal' },
     ],
   },
   {
