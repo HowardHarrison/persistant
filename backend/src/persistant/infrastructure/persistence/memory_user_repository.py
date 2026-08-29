@@ -3,7 +3,7 @@
 from uuid import UUID
 
 from persistant.domain.entities.user import User
-from persistant.domain.exceptions import ConflictError
+from persistant.domain.exceptions import ConflictError, NotFoundError
 
 
 class InMemoryUserRepository:
@@ -55,6 +55,24 @@ class InMemoryUserRepository:
         """
         if user.email in self._by_email:
             raise ConflictError("An account with this email already exists.")
+        self._by_id[user.id] = user
+        self._by_email[user.email] = user.id
+        return user
+
+    async def update(self, user: User) -> User:
+        """Persist updates to an existing user.
+
+        Args:
+            user: User entity with updated fields.
+
+        Returns:
+            The stored user.
+
+        Raises:
+            NotFoundError: When the user id is unknown.
+        """
+        if user.id not in self._by_id:
+            raise NotFoundError("User not found.")
         self._by_id[user.id] = user
         self._by_email[user.email] = user.id
         return user

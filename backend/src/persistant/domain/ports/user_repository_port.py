@@ -41,3 +41,14 @@ class UserRepositoryPort(Protocol):
             The stored user.
         """
         ...
+
+    async def update(self, user: User) -> User:
+        """Persist updates to an existing user.
+
+        Args:
+            user: User entity with updated fields.
+
+        Returns:
+            The stored user.
+        """
+        ...

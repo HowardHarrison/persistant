@@ -99,30 +99,83 @@
   background: var(--color-surface-muted);
 }
 
-.top-bar__button {
-  border: 1px solid transparent;
+.top-bar__profile {
+  position: relative;
+}
+
+.top-bar__avatar-button {
+  display: grid;
+  place-items: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  padding: 0;
+  border: 1px solid var(--color-border);
   border-radius: var(--radius-pill);
-  background: var(--color-accent);
-  color: var(--color-accent-contrast);
-  padding: 0.45rem 0.9rem;
+  background: var(--color-accent-soft);
+  color: var(--color-accent);
+  overflow: hidden;
+  transition:
+    background var(--motion-fast),
+    border-color var(--motion-fast);
+}
+
+.top-bar__avatar-button:hover {
+  border-color: var(--color-accent);
+}
+
+.top-bar__avatar-button[aria-expanded='true'] {
+  border-color: var(--color-accent);
+  box-shadow: 0 0 0 2px var(--color-accent-soft);
+}
+
+.top-bar__avatar-image {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.top-bar__avatar-initials {
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  line-height: 1;
+}
+
+.top-bar__menu {
+  position: absolute;
+  top: calc(100% + 0.4rem);
+  right: 0;
+  min-width: 10.5rem;
+  padding: var(--space-1);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-sm);
+  z-index: 40;
+}
+
+.top-bar__menu-item {
+  display: block;
+  width: 100%;
+  text-align: left;
+  border: none;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--color-text);
+  padding: 0.55rem 0.75rem;
   font-weight: 600;
   font-size: 0.875rem;
-  transition: filter var(--motion-fast);
+  transition: background var(--motion-fast);
 }
 
-.top-bar__button:hover {
-  filter: brightness(1.05);
-}
-
-.top-bar__button--ghost {
-  background: transparent;
-  border-color: var(--color-border);
-  color: var(--color-text);
-}
-
-.top-bar__button--ghost:hover {
+.top-bar__menu-item:hover,
+.top-bar__menu-item:focus-visible {
   background: var(--color-surface-muted);
-  filter: none;
+}
+
+.top-bar__menu-item--danger {
+  color: var(--color-danger);
 }
 
 @media (max-width: 720px) {
@@ -132,14 +185,6 @@
 
   .top-bar__motivation {
     display: none;
-  }
-
-  .top-bar__button {
-    display: none;
-  }
-
-  .top-bar__button--ghost {
-    display: inline-flex;
   }
 }
 

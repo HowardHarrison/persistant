@@ -2,8 +2,7 @@
  * Auth API client for public signup/login and session endpoints.
  */
 
-import { apiRequest } from './client'
-
+import { apiRequest, getApiBaseUrl } from './client'
 
 export type AuthTokenResponse = {
   access_token: string
@@ -17,6 +16,7 @@ export type CurrentUserResponse = {
   id: string
   email: string
   display_name: string
+  avatar_url: string | null
 }
 
 export type SignUpPayload = {
@@ -28,6 +28,59 @@ export type SignUpPayload = {
 export type LogInPayload = {
   email: string
   password: string
+}
+
+export type UpdateMePayload = {
+  display_name: string
+}
+
+/**
+ * Resolves an API avatar path to a browser-loadable URL.
+ *
+ * Relative paths (e.g. `/api/v1/media/avatars/…`) are prefixed with the API
+ * origin: `window.location.origin` when the API base is same-origin (`/api/v1`),
+ * otherwise the host from `getApiBaseUrl()` with the `/api/v1` suffix stripped.
+ *
+ * @param avatarUrl - Path or absolute URL from `GET /auth/me`, or null
+ * @returns Absolute URL, or null when no avatar
+ */
+export function resolveAvatarUrl(avatarUrl: string | null | undefined): string | null {
+  if (!avatarUrl) {
+    return null
+  }
+  if (/^https?:\/\//i.test(avatarUrl)) {
+    return avatarUrl
+  }
+  if (!avatarUrl.startsWith('/')) {
+    return avatarUrl
+  }
+
+  const base = getApiBaseUrl().replace(/\/$/, '')
+  if (base.startsWith('/')) {
+    return `${window.location.origin}${avatarUrl}`
+  }
+
+  const apiOrigin = base.replace(/\/api\/v1$/, '')
+  return `${apiOrigin}${avatarUrl}`
+}
+
+/**
+ * Builds two-letter initials from a display name for avatar fallbacks.
+ *
+ * @param displayName - User display name
+ * @returns Uppercase initials (1–2 characters)
+ */
+export function getDisplayInitials(displayName: string): string {
+  const parts = displayName.trim().split(/\s+/).filter(Boolean)
+  if (parts.length === 0) {
+    return '?'
+  }
+  if (parts.length === 1) {
+    return parts[0].slice(0, 2).toUpperCase()
+  }
+  const first = parts[0][0] ?? ''
+  const last = parts[parts.length - 1][0] ?? ''
+  return `${first}${last}`.toUpperCase()
 }
 
 /**
@@ -65,6 +118,45 @@ export async function logIn(payload: LogInPayload): Promise<AuthTokenResponse> {
  */
 export async function getMe(): Promise<CurrentUserResponse> {
   return apiRequest<CurrentUserResponse>('/auth/me')
+}
+
+/**
+ * Updates the current user's profile fields (display name).
+ *
+ * @param payload - Fields to patch
+ * @returns Updated user profile
+ */
+export async function updateMe(payload: UpdateMePayload): Promise<CurrentUserResponse> {
+  return apiRequest<CurrentUserResponse>('/auth/me', {
+    method: 'PATCH',
+    body: payload,
+  })
+}
+
+/**
+ * Uploads a new avatar image for the current user (multipart field `file`).
+ *
+ * @param file - Image file (JPEG, PNG, or WebP)
+ * @returns Updated user profile with new `avatar_url`
+ */
+export async function uploadAvatar(file: File): Promise<CurrentUserResponse> {
+  const formData = new FormData()
+  formData.append('file', file)
+  return apiRequest<CurrentUserResponse>('/auth/me/avatar', {
+    method: 'POST',
+    body: formData,
+  })
+}
+
+/**
+ * Removes the current user's avatar.
+ *
+ * @returns Updated user profile with `avatar_url: null`
+ */
+export async function deleteAvatar(): Promise<CurrentUserResponse> {
+  return apiRequest<CurrentUserResponse>('/auth/me/avatar', {
+    method: 'DELETE',
+  })
 }
 
 /**

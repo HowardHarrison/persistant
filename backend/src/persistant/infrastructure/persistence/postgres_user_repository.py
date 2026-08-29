@@ -7,7 +7,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from persistant.domain.entities.user import User
-from persistant.domain.exceptions import ConflictError
+from persistant.domain.exceptions import ConflictError, NotFoundError
 from persistant.infrastructure.persistence.models import UserRow
 
 
@@ -46,6 +46,7 @@ class PostgresUserRepository:
             display_name=user.display_name,
             password_hash=user.password_hash,
             created_at=user.created_at,
+            avatar_url=user.avatar_url,
         )
         async with self._session_factory() as session:
             session.add(row)
@@ -54,6 +55,22 @@ class PostgresUserRepository:
             except IntegrityError as exc:
                 await session.rollback()
                 raise ConflictError("An account with this email already exists.") from exc
+            return user
+
+    async def update(self, user: User) -> User:
+        """Persist updates to an existing user.
+
+        Raises:
+            NotFoundError: When the user id is unknown.
+        """
+        async with self._session_factory() as session:
+            row = await session.get(UserRow, user.id)
+            if row is None:
+                raise NotFoundError("User not found.")
+            row.display_name = user.display_name
+            row.avatar_url = user.avatar_url
+            row.password_hash = user.password_hash
+            await session.commit()
             return user
 
 
@@ -65,4 +82,5 @@ def _to_entity(row: UserRow) -> User:
         display_name=row.display_name,
         password_hash=row.password_hash,
         created_at=row.created_at,
+        avatar_url=row.avatar_url,
     )

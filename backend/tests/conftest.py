@@ -1,5 +1,7 @@
 """Shared pytest fixtures."""
 
+from pathlib import Path
+
 import pytest
 from fastapi.testclient import TestClient
 
@@ -8,8 +10,11 @@ from persistant.main import create_app
 
 
 @pytest.fixture
-def settings() -> Settings:
+def settings(tmp_path: Path) -> Settings:
     """Return test settings that do not require external services.
+
+    Args:
+        tmp_path: Pytest temporary directory for avatar files.
 
     Returns:
         Settings: Deterministic settings for unit/API tests.
@@ -21,6 +26,7 @@ def settings() -> Settings:
         api_prefix="/api/v1",
         bcrypt_rounds=4,
         session_ttl_seconds=3600,
+        avatar_storage_dir=str(tmp_path / "avatars"),
     )
 
 

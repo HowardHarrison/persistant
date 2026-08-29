@@ -1,6 +1,6 @@
 # UI-SPEC.md
 
-**Status:** APPROVED (shell + dashboard + settings + progress)  
+**Status:** APPROVED (shell + dashboard + settings + profile + progress)  
 **Owners:** Solution Architect (IA), Frontend (visual)
 
 ## Product UI direction
@@ -11,7 +11,7 @@ Self-improvement dashboard: Brilliant-like structure, Duolingo-like motivational
 
 | Region | Behavior |
 |--------|----------|
-| Top bar | Brand mark + name, streak + XP chips (mock), theme toggle, Settings, Sign out |
+| Top bar | Brand mark + name, streak + XP chips (mock), theme toggle, profile avatar menu |
 | Sidebar (>=900px) | Primary nav from `nav-config`; Progress submenu when on `/progress/*` |
 | Main | Scrollable content, max width token `--shell-main-max-width` |
 | Bottom nav (<900px) | Same primary destinations with icons + short labels |
@@ -29,10 +29,20 @@ Self-improvement dashboard: Brilliant-like structure, Duolingo-like motivational
 - Sign in `/sign-in`
 - Sign up `/sign-up`
 
+## Top bar profile menu (APPROVED)
+
+| Control | Behavior |
+|---------|----------|
+| Avatar button | Right of theme toggle; shows image or initials from `GET /auth/me` |
+| Menu | Opens on click: **Settings** (navigate `/settings`), **Sign out** (revoke session) |
+| Removed from top bar | Text links “Settings” and always-visible “Sign out” (moved into menu) |
+
 ## Settings `/settings` (APPROVED)
 
 | Block | Behavior |
 |-------|----------|
+| Profile | Avatar preview + change/remove; editable `display_name`; email read-only (not editable yet) |
+| Profile actions | Save name (PATCH `/auth/me`); upload avatar (POST); remove avatar (DELETE) |
 | AI provider | Provider select (`openai` MVP), password-style API key field |
 | Actions | Save (PUT), Remove (DELETE when configured) |
 | Status | Configured status with hint — never show full key after save |

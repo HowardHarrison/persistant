@@ -27,6 +27,7 @@ class Settings(BaseSettings):
         cors_origins: Allowed browser origins (comma-separated in env).
         persistence_backend: ``memory`` (tests) or ``postgres`` (Docker/deploy).
         secrets_fernet_key: Fernet key for encrypting user AI API keys at rest.
+        avatar_storage_dir: Local directory for avatar image files.
     """
 
     model_config = SettingsConfigDict(
@@ -50,6 +51,7 @@ class Settings(BaseSettings):
     cors_origins: str = "http://127.0.0.1:5173,http://localhost:5173"
     persistence_backend: str = "memory"
     secrets_fernet_key: str = ""
+    avatar_storage_dir: str = "data/avatars"
 
     def cors_origin_list(self) -> list[str]:
         """Parse ``cors_origins`` into a list of allowed origins.

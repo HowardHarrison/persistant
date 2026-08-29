@@ -59,8 +59,40 @@ class CurrentUserResult:
         id: User id.
         email: Account email.
         display_name: Public display name.
+        avatar_url: Public avatar path, or None.
     """
 
     id: UUID
     email: str
     display_name: str
+    avatar_url: str | None = None
+
+
+@dataclass(frozen=True, slots=True)
+class UpdateProfileCommand:
+    """Command to update the caller's display name.
+
+    Attributes:
+        access_token: Bearer token.
+        display_name: New display name.
+    """
+
+    access_token: str
+    display_name: str
+
+
+@dataclass(frozen=True, slots=True)
+class UploadAvatarCommand:
+    """Command to upload a new avatar image.
+
+    Attributes:
+        access_token: Bearer token.
+        content: Raw image bytes.
+        content_type: Declared multipart Content-Type.
+        filename: Optional original filename from the client.
+    """
+
+    access_token: str
+    content: bytes
+    content_type: str | None
+    filename: str | None = None

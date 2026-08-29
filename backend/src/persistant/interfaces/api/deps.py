@@ -20,6 +20,11 @@ from persistant.application.use_cases.get_health import GetHealthUseCase
 from persistant.application.use_cases.get_me import GetMeUseCase
 from persistant.application.use_cases.log_in import LogInUseCase
 from persistant.application.use_cases.log_out import LogOutUseCase
+from persistant.application.use_cases.profile import (
+    DeleteAvatarUseCase,
+    UpdateProfileUseCase,
+    UploadAvatarUseCase,
+)
 from persistant.application.use_cases.progress import (
     CheckInHabitUseCase,
     CreateCalendarActivityUseCase,
@@ -47,6 +52,7 @@ from persistant.application.use_cases.study_notes import (
 from persistant.config import Settings, get_settings
 from persistant.domain.exceptions import AppError, UnauthenticatedError
 from persistant.domain.ports.ai_credential_repository_port import AiCredentialRepositoryPort
+from persistant.domain.ports.avatar_storage_port import AvatarStoragePort
 from persistant.domain.ports.password_hasher_port import PasswordHasherPort
 from persistant.domain.ports.progress_repository_port import (
     CalendarActivityRepositoryPort,
@@ -97,6 +103,7 @@ from persistant.infrastructure.security.bcrypt_password_hasher import (
     BcryptPasswordHasher,
 )
 from persistant.infrastructure.security.fernet_secret_cipher import FernetSecretCipher
+from persistant.infrastructure.storage.local_avatar_storage import LocalAvatarStorage
 
 _bearer_scheme = HTTPBearer(auto_error=False)
 
@@ -203,6 +210,40 @@ def get_get_me_use_case(request: Request) -> GetMeUseCase:
 def get_log_out_use_case(request: Request) -> LogOutUseCase:
     """Construct the log-out use case."""
     return LogOutUseCase(sessions=get_session_repository(request))
+
+
+def get_avatar_storage(request: Request) -> AvatarStoragePort:
+    """Resolve the avatar storage adapter from app state."""
+    storage = getattr(request.app.state, "avatar_storage", None)
+    if storage is None:
+        raise RuntimeError("Avatar storage is not configured on the application.")
+    return storage  # type: ignore[no-any-return]
+
+
+def get_update_profile_use_case(request: Request) -> UpdateProfileUseCase:
+    """Construct the update-profile use case."""
+    return UpdateProfileUseCase(
+        users=get_user_repository(request),
+        sessions=get_session_repository(request),
+    )
+
+
+def get_upload_avatar_use_case(request: Request) -> UploadAvatarUseCase:
+    """Construct the upload-avatar use case."""
+    return UploadAvatarUseCase(
+        users=get_user_repository(request),
+        sessions=get_session_repository(request),
+        avatars=get_avatar_storage(request),
+    )
+
+
+def get_delete_avatar_use_case(request: Request) -> DeleteAvatarUseCase:
+    """Construct the delete-avatar use case."""
+    return DeleteAvatarUseCase(
+        users=get_user_repository(request),
+        sessions=get_session_repository(request),
+        avatars=get_avatar_storage(request),
+    )
 
 
 def get_get_ai_credential_status_use_case(request: Request) -> GetAiCredentialStatusUseCase:
@@ -467,10 +508,15 @@ async def _init_postgres(
     settings: Settings,
 ) -> tuple[AsyncEngine, async_sessionmaker[AsyncSession]]:
     """Create engine, session factory, and tables."""
+    from sqlalchemy import text
+
     engine = create_engine(settings)
     session_factory = create_session_factory(engine)
     async with engine.begin() as conn:
         await conn.run_sync(Base.metadata.create_all)
+        await conn.execute(
+            text("ALTER TABLE users ADD COLUMN IF NOT EXISTS avatar_url VARCHAR(512)")
+        )
     return engine, session_factory
 
 
@@ -486,6 +532,10 @@ async def app_lifespan(app: FastAPI) -> AsyncIterator[None]:
     app.state.session_repository = session_override or InMemorySessionRepository()
     app.state.password_hasher = overrides.get("password_hasher") or BcryptPasswordHasher(
         rounds=settings.bcrypt_rounds
+    )
+    app.state.avatar_storage = overrides.get("avatar_storage") or LocalAvatarStorage(
+        storage_dir=settings.avatar_storage_dir,
+        url_prefix=f"{settings.api_prefix.rstrip('/')}/media/avatars",
     )
 
     engine: AsyncEngine | None = None

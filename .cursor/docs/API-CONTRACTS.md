@@ -1,6 +1,6 @@
 # API-CONTRACTS.md
 
-**Status:** APPROVED (auth MVP)  
+**Status:** APPROVED (auth MVP + profile)  
 **Owners:** Solution Architect, Backend  
 **Base URL:** `/api/v1` (Docker same-origin) or `http://127.0.0.1:8000/api/v1`
 
@@ -57,7 +57,54 @@ Success `200`: same as signup token payload.
 ### GET `/auth/me`
 
 Header: `Authorization: Bearer <access_token>`  
-Success `200`: `{ "id", "email", "display_name" }`
+Success `200`:
+
+```json
+{
+  "id": "uuid",
+  "email": "string",
+  "display_name": "string",
+  "avatar_url": "string|null"
+}
+```
+
+`avatar_url` is a same-origin API path (e.g. `/api/v1/media/avatars/{user_id}.jpg`) or `null`.
+
+### PATCH `/auth/me`
+
+Header: `Authorization: Bearer <access_token>`  
+Request (partial; at least one field required):
+
+```json
+{
+  "display_name": "string"
+}
+```
+
+- Updates `display_name` only (1–80 chars after trim).  
+- **Email is immutable** — clients must not send `email`; if sent, `422 VALIDATION_ERROR`.  
+- Does not accept client-supplied `avatar_url` (use avatar upload/delete).
+
+Success `200`: same shape as `GET /auth/me`.
+
+### POST `/auth/me/avatar`
+
+Header: `Authorization: Bearer <access_token>`  
+`Content-Type: multipart/form-data` with field `file` (image).
+
+Constraints: JPEG, PNG, or WebP; max 2 MB.
+
+Success `200`: same shape as `GET /auth/me` (with updated `avatar_url`).  
+Errors: `422 VALIDATION_ERROR` (type/size), `401 UNAUTHENTICATED`.
+
+### DELETE `/auth/me/avatar`
+
+Header: `Authorization: Bearer <access_token>`  
+Success `200`: same shape as `GET /auth/me` with `avatar_url: null`.
+
+### Media — avatars
+
+`GET /media/avatars/{filename}` — public static file (no auth). Filenames are `{user_id}.{ext}`.
 
 ### DELETE `/auth/session`
 

@@ -44,8 +44,11 @@ services:
       CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:8080,http://127.0.0.1:8080,http://localhost:5173,http://127.0.0.1:5173}
       PERSISTENCE_BACKEND: ${PERSISTENCE_BACKEND:-postgres}
       SECRETS_FERNET_KEY: ${SECRETS_FERNET_KEY:?Set SECRETS_FERNET_KEY in .env}
+      AVATAR_STORAGE_DIR: ${AVATAR_STORAGE_DIR:-/data/avatars}
     ports:
       - "${API_PORT:-8000}:8000"
+    volumes:
+      - persistant_avatars:/data/avatars
     depends_on:
       db:
         condition: service_healthy
@@ -63,3 +66,4 @@ services:
 
 volumes:
   persistant_pgdata:
+  persistant_avatars:

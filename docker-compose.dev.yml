@@ -13,6 +13,7 @@ services:
       DEBUG: "true"
     volumes:
       - ./backend/src:/app/src
+      - persistant_avatars_dev:/data/avatars
     command:
       [
         "uvicorn",
@@ -23,3 +24,6 @@ services:
         "8000",
         "--reload",
       ]
+
+volumes:
+  persistant_avatars_dev:

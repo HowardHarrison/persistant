@@ -2,28 +2,52 @@
 
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, status
+from fastapi import APIRouter, Depends, File, UploadFile, status
 
-from persistant.application.dto.auth import LogInCommand, SignUpCommand
+from persistant.application.dto.auth import (
+    LogInCommand,
+    SignUpCommand,
+    UpdateProfileCommand,
+    UploadAvatarCommand,
+)
 from persistant.application.use_cases.get_me import GetMeUseCase
 from persistant.application.use_cases.log_in import LogInUseCase
 from persistant.application.use_cases.log_out import LogOutUseCase
+from persistant.application.use_cases.profile import (
+    DeleteAvatarUseCase,
+    UpdateProfileUseCase,
+    UploadAvatarUseCase,
+)
 from persistant.application.use_cases.sign_up import SignUpUseCase
 from persistant.interfaces.api.deps import (
     get_access_token,
+    get_delete_avatar_use_case,
     get_get_me_use_case,
     get_log_in_use_case,
     get_log_out_use_case,
     get_sign_up_use_case,
+    get_update_profile_use_case,
+    get_upload_avatar_use_case,
 )
 from persistant.interfaces.schemas.auth import (
     AuthTokenResponse,
     CurrentUserResponse,
     LogInRequest,
     SignUpRequest,
+    UpdateProfileRequest,
 )
 
 router = APIRouter(prefix="/auth", tags=["auth"])
+
+
+def _current_user_response(result: object) -> CurrentUserResponse:
+    """Map a CurrentUserResult-like object to the HTTP response schema."""
+    return CurrentUserResponse(
+        id=result.id,  # type: ignore[attr-defined]
+        email=result.email,  # type: ignore[attr-defined]
+        display_name=result.display_name,  # type: ignore[attr-defined]
+        avatar_url=result.avatar_url,  # type: ignore[attr-defined]
+    )
 
 
 @router.post(
@@ -110,11 +134,90 @@ async def get_me(
         CurrentUserResponse: Authenticated user profile.
     """
     result = await use_case.execute(access_token)
-    return CurrentUserResponse(
-        id=result.id,
-        email=result.email,
-        display_name=result.display_name,
+    return _current_user_response(result)
+
+
+@router.patch(
+    "/me",
+    response_model=CurrentUserResponse,
+    summary="Update display name",
+)
+async def update_me(
+    body: UpdateProfileRequest,
+    access_token: Annotated[str, Depends(get_access_token)],
+    use_case: Annotated[UpdateProfileUseCase, Depends(get_update_profile_use_case)],
+) -> CurrentUserResponse:
+    """Update the caller's display name.
+
+    Args:
+        body: Profile fields (display_name only; email forbidden).
+        access_token: Bearer token.
+        use_case: Injected update-profile use case.
+
+    Returns:
+        CurrentUserResponse: Updated profile.
+    """
+    result = await use_case.execute(
+        UpdateProfileCommand(
+            access_token=access_token,
+            display_name=body.display_name,
+        )
     )
+    return _current_user_response(result)
+
+
+@router.post(
+    "/me/avatar",
+    response_model=CurrentUserResponse,
+    summary="Upload profile avatar",
+)
+async def upload_avatar(
+    access_token: Annotated[str, Depends(get_access_token)],
+    use_case: Annotated[UploadAvatarUseCase, Depends(get_upload_avatar_use_case)],
+    file: Annotated[UploadFile, File(description="JPEG, PNG, or WebP image (max 2 MB)")],
+) -> CurrentUserResponse:
+    """Upload a new avatar image (multipart field ``file``).
+
+    Args:
+        access_token: Bearer token.
+        use_case: Injected upload-avatar use case.
+        file: Uploaded image part named ``file``.
+
+    Returns:
+        CurrentUserResponse: Profile with updated avatar_url.
+    """
+    content = await file.read()
+    result = await use_case.execute(
+        UploadAvatarCommand(
+            access_token=access_token,
+            content=content,
+            content_type=file.content_type,
+            filename=file.filename,
+        )
+    )
+    return _current_user_response(result)
+
+
+@router.delete(
+    "/me/avatar",
+    response_model=CurrentUserResponse,
+    summary="Remove profile avatar",
+)
+async def delete_avatar(
+    access_token: Annotated[str, Depends(get_access_token)],
+    use_case: Annotated[DeleteAvatarUseCase, Depends(get_delete_avatar_use_case)],
+) -> CurrentUserResponse:
+    """Delete the caller's avatar and clear avatar_url.
+
+    Args:
+        access_token: Bearer token.
+        use_case: Injected delete-avatar use case.
+
+    Returns:
+        CurrentUserResponse: Profile with avatar_url null.
+    """
+    result = await use_case.execute(access_token)
+    return _current_user_response(result)
 
 
 @router.delete(

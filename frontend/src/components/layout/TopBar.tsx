@@ -1,10 +1,17 @@
 /**
- * Top application bar: brand, motivation chips, theme toggle, and profile actions.
+ * Top application bar: brand, motivation chips, theme toggle, and profile menu.
  */
 
-import { Link } from 'react-router-dom'
+import { useCallback, useEffect, useId, useRef, useState } from 'react'
+import { Link, useNavigate } from 'react-router-dom'
 import { useTheme } from '../../app/theme/ThemeContext'
-import { logOut } from '../../lib/api/auth'
+import {
+  getDisplayInitials,
+  getMe,
+  logOut,
+  resolveAvatarUrl,
+  type CurrentUserResponse,
+} from '../../lib/api/auth'
 import { clearSessionToken } from '../../lib/auth/session'
 import { toggleTheme } from '../../lib/theme/theme'
 import { ROUTES } from '../../app/router/routes'
@@ -21,12 +28,65 @@ type TopBarProps = {
  */
 export function TopBar({ onSignOut }: TopBarProps) {
   const { theme, setTheme } = useTheme()
+  const navigate = useNavigate()
+  const menuId = useId()
+  const menuRef = useRef<HTMLDivElement>(null)
+  const [menuOpen, setMenuOpen] = useState(false)
+  const [user, setUser] = useState<CurrentUserResponse | null>(null)
+
+  const loadUser = useCallback(async () => {
+    try {
+      const me = await getMe()
+      setUser(me)
+    } catch {
+      // Keep previous avatar/name if refresh fails.
+    }
+  }, [])
+
+  useEffect(() => {
+    void loadUser()
+  }, [loadUser])
+
+  useEffect(() => {
+    const onFocus = () => {
+      void loadUser()
+    }
+    window.addEventListener('focus', onFocus)
+    return () => window.removeEventListener('focus', onFocus)
+  }, [loadUser])
+
+  useEffect(() => {
+    if (!menuOpen) {
+      return
+    }
+
+    const onPointerDown = (event: MouseEvent) => {
+      const target = event.target as Node | null
+      if (menuRef.current && target && !menuRef.current.contains(target)) {
+        setMenuOpen(false)
+      }
+    }
+
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        setMenuOpen(false)
+      }
+    }
+
+    document.addEventListener('mousedown', onPointerDown)
+    document.addEventListener('keydown', onKeyDown)
+    return () => {
+      document.removeEventListener('mousedown', onPointerDown)
+      document.removeEventListener('keydown', onKeyDown)
+    }
+  }, [menuOpen])
 
   const handleThemeToggle = () => {
     setTheme(toggleTheme(theme))
   }
 
   const handleSignOut = async () => {
+    setMenuOpen(false)
     try {
       await logOut()
     } catch {
@@ -36,6 +96,15 @@ export function TopBar({ onSignOut }: TopBarProps) {
       onSignOut?.()
     }
   }
+
+  const handleSettings = () => {
+    setMenuOpen(false)
+    navigate(ROUTES.settings)
+  }
+
+  const displayName = user?.display_name?.trim() || 'Account'
+  const avatarSrc = resolveAvatarUrl(user?.avatar_url ?? null)
+  const initials = getDisplayInitials(displayName)
 
   return (
     <header className="top-bar" role="banner">
@@ -68,12 +137,60 @@ export function TopBar({ onSignOut }: TopBarProps) {
         >
           <IconTheme />
         </button>
-        <Link className="top-bar__button" to={ROUTES.settings}>
-          Settings
-        </Link>
-        <button type="button" className="top-bar__button top-bar__button--ghost" onClick={handleSignOut}>
-          Sign out
-        </button>
+
+        <div className="top-bar__profile" ref={menuRef}>
+          <button
+            type="button"
+            className="top-bar__avatar-button"
+            aria-label="Account menu"
+            aria-haspopup="menu"
+            aria-expanded={menuOpen}
+            aria-controls={menuId}
+            onClick={() => setMenuOpen((open) => !open)}
+          >
+            {avatarSrc ? (
+              <img
+                className="top-bar__avatar-image"
+                src={avatarSrc}
+                alt=""
+                width={36}
+                height={36}
+              />
+            ) : (
+              <span className="top-bar__avatar-initials" aria-hidden="true">
+                {initials}
+              </span>
+            )}
+          </button>
+
+          {menuOpen ? (
+            <div
+              id={menuId}
+              className="top-bar__menu"
+              role="menu"
+              aria-label="Account"
+            >
+              <button
+                type="button"
+                className="top-bar__menu-item"
+                role="menuitem"
+                onClick={handleSettings}
+              >
+                Settings
+              </button>
+              <button
+                type="button"
+                className="top-bar__menu-item top-bar__menu-item--danger"
+                role="menuitem"
+                onClick={() => {
+                  void handleSignOut()
+                }}
+              >
+                Sign out
+              </button>
+            </div>
+          ) : null}
+        </div>
       </div>
     </header>
   )

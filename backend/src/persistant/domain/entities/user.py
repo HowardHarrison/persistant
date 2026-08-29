@@ -15,6 +15,7 @@ class User:
         display_name: Public display name.
         password_hash: Bcrypt (or compatible) password hash — never plaintext.
         created_at: Creation timestamp (UTC).
+        avatar_url: Public API path to avatar image, or None.
     """
 
     email: str
@@ -22,3 +23,4 @@ class User:
     password_hash: str
     id: UUID = field(default_factory=uuid4)
     created_at: datetime = field(default_factory=lambda: datetime.now(UTC))
+    avatar_url: str | None = None

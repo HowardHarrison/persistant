@@ -2,7 +2,7 @@
 
 from uuid import UUID
 
-from pydantic import BaseModel, EmailStr, Field
+from pydantic import BaseModel, ConfigDict, EmailStr, Field
 
 
 class SignUpRequest(BaseModel):
@@ -31,6 +31,20 @@ class LogInRequest(BaseModel):
     password: str = Field(..., min_length=8, max_length=128)
 
 
+class UpdateProfileRequest(BaseModel):
+    """Body for ``PATCH /auth/me``.
+
+    Only ``display_name`` is accepted. Extra fields (e.g. ``email``) are rejected.
+
+    Attributes:
+        display_name: New public display name (1–80 characters).
+    """
+
+    model_config = ConfigDict(extra="forbid")
+
+    display_name: str = Field(..., min_length=1, max_length=80)
+
+
 class AuthTokenResponse(BaseModel):
     """Bearer token response after sign-up or log-in.
 
@@ -56,11 +70,13 @@ class CurrentUserResponse(BaseModel):
         id: User id.
         email: Account email.
         display_name: Public display name.
+        avatar_url: Public avatar API path, or null.
     """
 
     id: UUID
     email: EmailStr
     display_name: str
+    avatar_url: str | None = None
 
 
 class ErrorBody(BaseModel):
