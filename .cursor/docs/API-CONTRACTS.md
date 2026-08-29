@@ -64,10 +64,48 @@ Success `200`: `{ "id", "email", "display_name" }`
 Header: `Authorization: Bearer <access_token>`  
 Success `204` empty body.
 
+## Settings — AI credential
+
+**Status:** APPROVED  
+Auth: `Authorization: Bearer <access_token>` on all routes.  
+Plaintext API keys are **write-only** (never returned after save).
+
+### GET `/settings/ai-credential`
+
+Success `200`:
+
+```json
+{
+  "configured": true,
+  "provider": "openai",
+  "key_hint": "sk-...abcd"
+}
+```
+
+When not configured: `{ "configured": false, "provider": null, "key_hint": null }`.
+
+### PUT `/settings/ai-credential`
+
+Request:
+
+```json
+{
+  "provider": "openai",
+  "api_key": "sk-..."
+}
+```
+
+Success `204` empty body.  
+Errors: `401 UNAUTHENTICATED`, `422 VALIDATION_ERROR`.
+
+### DELETE `/settings/ai-credential`
+
+Success `204` empty body.
+
 ## Planned (not frozen)
 
-- Persist users/sessions in Postgres
-- Progress / habits / notes / chat resources
+- Persist sessions in Postgres (users + AI credentials are Postgres when `PERSISTENCE_BACKEND=postgres`)
+- Progress / habits / notes / chat HTTP resources
 - Streak & XP read models for top bar
 
 Mark new endpoints **DRAFT** here before FE/BE parallel work.

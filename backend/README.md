@@ -70,10 +70,19 @@ See `.env.example`. Important keys:
 | `GET` | `/api/v1/auth/me` | Requires `Authorization: Bearer …` |
 | `DELETE` | `/api/v1/auth/session` | Revokes current session |
 
-Users/sessions are stored in-memory for the local MVP (reset on process restart).
+## Settings (authenticated)
+
+| Method | Path | Notes |
+|--------|------|-------|
+| `GET` | `/api/v1/settings/ai-credential` | Status only (`configured`, `provider`, `key_hint`) |
+| `PUT` | `/api/v1/settings/ai-credential` | Encrypt + store provider API key (write-only) |
+| `DELETE` | `/api/v1/settings/ai-credential` | Remove stored key |
+
+Set `PERSISTENCE_BACKEND=postgres` and `SECRETS_FERNET_KEY` for durable users + encrypted keys.
+Sessions remain in-memory until a later persistence pass.
 
 ## Next steps
 
-1. Persist users/sessions in PostgreSQL (`demo_sessions` / users table)
-2. Provision pgvector and wire LangChain adapters
-3. Expose chat/RAG HTTP routes using `ChatUseCase`
+1. Persist sessions in PostgreSQL
+2. Wire LangChain chat routes using `GetDecryptedAiApiKeyUseCase`
+3. Provision pgvector search adapters

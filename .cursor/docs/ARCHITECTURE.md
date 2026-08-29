@@ -35,7 +35,8 @@ Clean Architecture packages under `backend/src/persistant/`:
 
 | Decision | Choice | Note |
 |----------|--------|------|
-| Auth storage (MVP) | In-memory | Swap to Postgres without changing HTTP contracts if possible |
+| Auth users | Postgres when `PERSISTENCE_BACKEND=postgres`; else memory (tests) | Sessions remain in-memory for now |
+| AI API keys | Encrypted at rest (Fernet) in `user_ai_credentials` | Master key `SECRETS_FERNET_KEY`; never returned to client |
 | API style | Versioned REST `/api/v1` | OpenAPI via FastAPI |
 | FE deploy | Static build + nginx proxy | `VITE_API_BASE_URL=/api/v1` |
 | Vectors | pgvector extension on init | Store adapter still stub |
@@ -44,4 +45,5 @@ Clean Architecture packages under `backend/src/persistant/`:
 
 - Browser holds bearer token (session helper) — treat XSS as critical.
 - API validates auth on protected routes; CORS limited to known origins.
-- DB credentials only via env / Compose — never in images or git.
+- DB credentials and `SECRETS_FERNET_KEY` only via env / Compose — never in images or git.
+- User provider API keys: encrypt on write, decrypt only in-process for LLM calls; log hints only.

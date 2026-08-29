@@ -1,42 +1,62 @@
 """FastAPI dependency providers bridging settings, stores, and use cases."""
 
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
 from typing import Annotated
 
-from fastapi import Depends, Request
+from cryptography.fernet import Fernet
+from fastapi import Depends, FastAPI, Request
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
+from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, async_sessionmaker
 
+from persistant.application.use_cases.ai_credentials import (
+    DeleteAiCredentialUseCase,
+    GetAiCredentialStatusUseCase,
+    GetDecryptedAiApiKeyUseCase,
+    SaveAiCredentialUseCase,
+)
 from persistant.application.use_cases.get_health import GetHealthUseCase
 from persistant.application.use_cases.get_me import GetMeUseCase
 from persistant.application.use_cases.log_in import LogInUseCase
 from persistant.application.use_cases.log_out import LogOutUseCase
 from persistant.application.use_cases.sign_up import SignUpUseCase
 from persistant.config import Settings, get_settings
-from persistant.domain.exceptions import UnauthenticatedError
+from persistant.domain.exceptions import AppError, UnauthenticatedError
+from persistant.domain.ports.ai_credential_repository_port import AiCredentialRepositoryPort
 from persistant.domain.ports.password_hasher_port import PasswordHasherPort
+from persistant.domain.ports.secret_cipher_port import SecretCipherPort
 from persistant.domain.ports.session_repository_port import SessionRepositoryPort
 from persistant.domain.ports.user_repository_port import UserRepositoryPort
+from persistant.infrastructure.persistence.database import (
+    create_engine,
+    create_session_factory,
+)
+from persistant.infrastructure.persistence.memory_ai_credential_repository import (
+    InMemoryAiCredentialRepository,
+)
 from persistant.infrastructure.persistence.memory_session_repository import (
     InMemorySessionRepository,
 )
 from persistant.infrastructure.persistence.memory_user_repository import (
     InMemoryUserRepository,
 )
+from persistant.infrastructure.persistence.models import Base
+from persistant.infrastructure.persistence.postgres_ai_credential_repository import (
+    PostgresAiCredentialRepository,
+)
+from persistant.infrastructure.persistence.postgres_user_repository import (
+    PostgresUserRepository,
+)
 from persistant.infrastructure.security.bcrypt_password_hasher import (
     BcryptPasswordHasher,
 )
+from persistant.infrastructure.security.fernet_secret_cipher import FernetSecretCipher
 
 _bearer_scheme = HTTPBearer(auto_error=False)
 
 
 def get_app_settings(request: Request) -> Settings:
-    """Resolve settings from application state, with env fallback.
-
-    Args:
-        request: Current FastAPI request.
-
-    Returns:
-        Settings: Active application settings.
-    """
+    """Resolve settings from application state, with env fallback."""
     settings = getattr(request.app.state, "settings", None)
     if isinstance(settings, Settings):
         return settings
@@ -44,14 +64,7 @@ def get_app_settings(request: Request) -> Settings:
 
 
 def get_user_repository(request: Request) -> UserRepositoryPort:
-    """Resolve the shared user repository from app state.
-
-    Args:
-        request: Current FastAPI request.
-
-    Returns:
-        UserRepositoryPort: Active user repository.
-    """
+    """Resolve the shared user repository from app state."""
     repo = getattr(request.app.state, "user_repository", None)
     if repo is None:
         raise RuntimeError("User repository is not configured on the application.")
@@ -59,14 +72,7 @@ def get_user_repository(request: Request) -> UserRepositoryPort:
 
 
 def get_session_repository(request: Request) -> SessionRepositoryPort:
-    """Resolve the shared session repository from app state.
-
-    Args:
-        request: Current FastAPI request.
-
-    Returns:
-        SessionRepositoryPort: Active session repository.
-    """
+    """Resolve the shared session repository from app state."""
     repo = getattr(request.app.state, "session_repository", None)
     if repo is None:
         raise RuntimeError("Session repository is not configured on the application.")
@@ -74,19 +80,28 @@ def get_session_repository(request: Request) -> SessionRepositoryPort:
 
 
 def get_password_hasher(request: Request) -> PasswordHasherPort:
-    """Resolve the password hasher from app state.
-
-    Args:
-        request: Current FastAPI request.
-
-    Returns:
-        PasswordHasherPort: Active password hasher.
-    """
+    """Resolve the password hasher from app state."""
     hasher = getattr(request.app.state, "password_hasher", None)
     if hasher is None:
         settings = get_app_settings(request)
         return BcryptPasswordHasher(rounds=settings.bcrypt_rounds)
     return hasher  # type: ignore[no-any-return]
+
+
+def get_ai_credential_repository(request: Request) -> AiCredentialRepositoryPort:
+    """Resolve the AI credential repository from app state."""
+    repo = getattr(request.app.state, "ai_credential_repository", None)
+    if repo is None:
+        raise RuntimeError("AI credential repository is not configured.")
+    return repo  # type: ignore[no-any-return]
+
+
+def get_secret_cipher(request: Request) -> SecretCipherPort:
+    """Resolve the secret cipher from app state."""
+    cipher = getattr(request.app.state, "secret_cipher", None)
+    if cipher is None:
+        raise RuntimeError("Secret cipher is not configured.")
+    return cipher  # type: ignore[no-any-return]
 
 
 def get_access_token(
@@ -95,17 +110,7 @@ def get_access_token(
         Depends(_bearer_scheme),
     ],
 ) -> str:
-    """Extract the bearer access token from the Authorization header.
-
-    Args:
-        credentials: Parsed HTTP Bearer credentials, if present.
-
-    Returns:
-        str: Raw access token.
-
-    Raises:
-        UnauthenticatedError: When the Authorization header is missing/invalid.
-    """
+    """Extract the bearer access token from the Authorization header."""
     if credentials is None or credentials.scheme.lower() != "bearer":
         raise UnauthenticatedError("Authentication required.")
     token = credentials.credentials.strip()
@@ -115,26 +120,12 @@ def get_access_token(
 
 
 def get_health_use_case(request: Request) -> GetHealthUseCase:
-    """Construct the health-check use case.
-
-    Args:
-        request: Current FastAPI request.
-
-    Returns:
-        GetHealthUseCase: Ready-to-execute health use case.
-    """
+    """Construct the health-check use case."""
     return GetHealthUseCase(settings=get_app_settings(request))
 
 
 def get_sign_up_use_case(request: Request) -> SignUpUseCase:
-    """Construct the sign-up use case.
-
-    Args:
-        request: Current FastAPI request.
-
-    Returns:
-        SignUpUseCase: Ready-to-execute sign-up use case.
-    """
+    """Construct the sign-up use case."""
     settings = get_app_settings(request)
     return SignUpUseCase(
         users=get_user_repository(request),
@@ -145,14 +136,7 @@ def get_sign_up_use_case(request: Request) -> SignUpUseCase:
 
 
 def get_log_in_use_case(request: Request) -> LogInUseCase:
-    """Construct the log-in use case.
-
-    Args:
-        request: Current FastAPI request.
-
-    Returns:
-        LogInUseCase: Ready-to-execute log-in use case.
-    """
+    """Construct the log-in use case."""
     settings = get_app_settings(request)
     return LogInUseCase(
         users=get_user_repository(request),
@@ -163,14 +147,7 @@ def get_log_in_use_case(request: Request) -> LogInUseCase:
 
 
 def get_get_me_use_case(request: Request) -> GetMeUseCase:
-    """Construct the get-me use case.
-
-    Args:
-        request: Current FastAPI request.
-
-    Returns:
-        GetMeUseCase: Ready-to-execute get-me use case.
-    """
+    """Construct the get-me use case."""
     return GetMeUseCase(
         users=get_user_repository(request),
         sessions=get_session_repository(request),
@@ -178,15 +155,105 @@ def get_get_me_use_case(request: Request) -> GetMeUseCase:
 
 
 def get_log_out_use_case(request: Request) -> LogOutUseCase:
-    """Construct the log-out use case.
-
-    Args:
-        request: Current FastAPI request.
-
-    Returns:
-        LogOutUseCase: Ready-to-execute log-out use case.
-    """
+    """Construct the log-out use case."""
     return LogOutUseCase(sessions=get_session_repository(request))
+
+
+def get_get_ai_credential_status_use_case(request: Request) -> GetAiCredentialStatusUseCase:
+    """Construct the AI credential status use case."""
+    return GetAiCredentialStatusUseCase(
+        users=get_user_repository(request),
+        sessions=get_session_repository(request),
+        credentials=get_ai_credential_repository(request),
+    )
+
+
+def get_save_ai_credential_use_case(request: Request) -> SaveAiCredentialUseCase:
+    """Construct the save AI credential use case."""
+    return SaveAiCredentialUseCase(
+        users=get_user_repository(request),
+        sessions=get_session_repository(request),
+        credentials=get_ai_credential_repository(request),
+    )
+
+
+def get_delete_ai_credential_use_case(request: Request) -> DeleteAiCredentialUseCase:
+    """Construct the delete AI credential use case."""
+    return DeleteAiCredentialUseCase(
+        users=get_user_repository(request),
+        sessions=get_session_repository(request),
+        credentials=get_ai_credential_repository(request),
+    )
+
+
+def get_decrypted_ai_api_key_use_case(request: Request) -> GetDecryptedAiApiKeyUseCase:
+    """Construct the decrypt-for-AI use case (never expose via HTTP)."""
+    return GetDecryptedAiApiKeyUseCase(credentials=get_ai_credential_repository(request))
+
+
+def _resolve_fernet_key(settings: Settings) -> str:
+    """Return a Fernet key from settings, or an ephemeral key for memory mode."""
+    if settings.secrets_fernet_key.strip():
+        return settings.secrets_fernet_key.strip()
+    if settings.persistence_backend == "postgres":
+        raise AppError(
+            "CONFIG_ERROR",
+            "SECRETS_FERNET_KEY is required when PERSISTENCE_BACKEND=postgres.",
+            500,
+        )
+    return Fernet.generate_key().decode("utf-8")
+
+
+async def _init_postgres(
+    settings: Settings,
+) -> tuple[AsyncEngine, async_sessionmaker[AsyncSession]]:
+    """Create engine, session factory, and tables."""
+    engine = create_engine(settings)
+    session_factory = create_session_factory(engine)
+    async with engine.begin() as conn:
+        await conn.run_sync(Base.metadata.create_all)
+    return engine, session_factory
+
+
+@asynccontextmanager
+async def app_lifespan(app: FastAPI) -> AsyncIterator[None]:
+    """Wire persistence adapters on startup and dispose engines on shutdown."""
+    settings: Settings = app.state.settings
+    overrides = getattr(app.state, "_bootstrap_overrides", {})
+
+    cipher = overrides.get("secret_cipher") or FernetSecretCipher(_resolve_fernet_key(settings))
+    app.state.secret_cipher = cipher
+    session_override = overrides.get("session_repository")
+    app.state.session_repository = session_override or InMemorySessionRepository()
+    app.state.password_hasher = overrides.get("password_hasher") or BcryptPasswordHasher(
+        rounds=settings.bcrypt_rounds
+    )
+
+    engine: AsyncEngine | None = None
+    if overrides.get("user_repository") is not None:
+        app.state.user_repository = overrides["user_repository"]
+        app.state.ai_credential_repository = (
+            overrides.get("ai_credential_repository")
+            or InMemoryAiCredentialRepository(cipher)
+        )
+    elif settings.persistence_backend == "postgres":
+        engine, session_factory = await _init_postgres(settings)
+        app.state.db_engine = engine
+        app.state.session_factory = session_factory
+        app.state.user_repository = PostgresUserRepository(session_factory)
+        app.state.ai_credential_repository = PostgresAiCredentialRepository(
+            session_factory,
+            cipher,
+        )
+    else:
+        app.state.user_repository = InMemoryUserRepository()
+        app.state.ai_credential_repository = InMemoryAiCredentialRepository(cipher)
+
+    try:
+        yield
+    finally:
+        if engine is not None:
+            await engine.dispose()
 
 
 def bootstrap_auth_state(
@@ -196,8 +263,10 @@ def bootstrap_auth_state(
     user_repository: UserRepositoryPort | None = None,
     session_repository: SessionRepositoryPort | None = None,
     password_hasher: PasswordHasherPort | None = None,
+    ai_credential_repository: AiCredentialRepositoryPort | None = None,
+    secret_cipher: SecretCipherPort | None = None,
 ) -> None:
-    """Attach shared auth adapters to ``app.state``.
+    """Attach settings and optional test overrides; lifespan wires defaults.
 
     Args:
         app_state: FastAPI ``app.state`` object.
@@ -205,9 +274,14 @@ def bootstrap_auth_state(
         user_repository: Optional override (tests).
         session_repository: Optional override (tests).
         password_hasher: Optional override (tests).
+        ai_credential_repository: Optional override (tests).
+        secret_cipher: Optional override (tests).
     """
-    app_state.user_repository = user_repository or InMemoryUserRepository()
-    app_state.session_repository = session_repository or InMemorySessionRepository()
-    app_state.password_hasher = password_hasher or BcryptPasswordHasher(
-        rounds=settings.bcrypt_rounds
-    )
+    app_state.settings = settings
+    app_state._bootstrap_overrides = {
+        "user_repository": user_repository,
+        "session_repository": session_repository,
+        "password_hasher": password_hasher,
+        "ai_credential_repository": ai_credential_repository,
+        "secret_cipher": secret_cipher,
+    }

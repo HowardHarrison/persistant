@@ -25,6 +25,8 @@ class Settings(BaseSettings):
         session_ttl_seconds: Auth session lifetime in seconds.
         bcrypt_rounds: Bcrypt cost factor for password hashing.
         cors_origins: Allowed browser origins (comma-separated in env).
+        persistence_backend: ``memory`` (tests) or ``postgres`` (Docker/deploy).
+        secrets_fernet_key: Fernet key for encrypting user AI API keys at rest.
     """
 
     model_config = SettingsConfigDict(
@@ -46,6 +48,8 @@ class Settings(BaseSettings):
     session_ttl_seconds: int = 86400
     bcrypt_rounds: int = 12
     cors_origins: str = "http://127.0.0.1:5173,http://localhost:5173"
+    persistence_backend: str = "memory"
+    secrets_fernet_key: str = ""
 
     def cors_origin_list(self) -> list[str]:
         """Parse ``cors_origins`` into a list of allowed origins.

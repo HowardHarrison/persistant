@@ -36,3 +36,10 @@ class UnauthenticatedError(AppError):
 
     def __init__(self, message: str = "Authentication required.") -> None:
         super().__init__("UNAUTHENTICATED", message, 401)
+
+
+class NotFoundError(AppError):
+    """Raised when a requested resource does not exist."""
+
+    def __init__(self, message: str = "Resource not found.") -> None:
+        super().__init__("NOT_FOUND", message, 404)

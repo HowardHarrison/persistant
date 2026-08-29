@@ -29,6 +29,15 @@ Self-improvement dashboard: Brilliant-like structure, Duolingo-like motivational
 - Sign in `/sign-in`
 - Sign up `/sign-up`
 
+## Settings `/settings` (APPROVED)
+
+| Block | Behavior |
+|-------|----------|
+| AI provider | Provider select (`openai` MVP), password-style API key field |
+| Actions | Save (PUT), Remove (DELETE when configured) |
+| Status | “Not configured” or “Configured · openai · hint” — never show full key after save |
+| States | Loading status · Saving · Error · Success toast/message |
+
 ## States to plan per interactive page
 
 Loading · Empty · Error · Success — placeholders OK until feature build.

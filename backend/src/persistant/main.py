@@ -1,11 +1,14 @@
 """FastAPI application factory and ASGI entrypoint."""
 
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
+
 import uvicorn
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from persistant.config import Settings, get_settings
-from persistant.interfaces.api.deps import bootstrap_auth_state
+from persistant.interfaces.api.deps import app_lifespan, bootstrap_auth_state
 from persistant.interfaces.api.errors import register_exception_handlers
 from persistant.interfaces.api.router import api_router
 
@@ -20,12 +23,18 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         FastAPI: Configured application instance.
     """
     cfg = settings or get_settings()
+
+    @asynccontextmanager
+    async def lifespan(app: FastAPI) -> AsyncIterator[None]:
+        async with app_lifespan(app):
+            yield
+
     app = FastAPI(
         title=cfg.app_name,
         version="0.1.0",
         debug=cfg.debug,
+        lifespan=lifespan,
     )
-    app.state.settings = cfg
     bootstrap_auth_state(app.state, settings=cfg)
     register_exception_handlers(app)
     app.add_middleware(
