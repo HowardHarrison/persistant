@@ -1,0 +1,25 @@
+# Hot-reload overlay for the API while iterating on Python code.
+#
+#   docker compose -f docker-compose.yml -f docker-compose.dev.yml up --build
+#
+# For frontend HMR, prefer local Vite against the compose API:
+#   docker compose up db api -d
+#   cd frontend && npm run dev
+
+services:
+  api:
+    environment:
+      APP_ENV: development
+      DEBUG: "true"
+    volumes:
+      - ./backend/src:/app/src
+    command:
+      [
+        "uvicorn",
+        "persistant.main:app",
+        "--host",
+        "0.0.0.0",
+        "--port",
+        "8000",
+        "--reload",
+      ]
