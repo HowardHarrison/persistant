@@ -1,0 +1,23 @@
+.app-shell {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+.app-shell__body {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+}
+
+.app-shell__main {
+  flex: 1;
+  padding: var(--space-5);
+  padding-bottom: calc(var(--shell-bottom-nav-height) + var(--space-5));
+}
+
+@media (min-width: 900px) {
+  .app-shell__main {
+    padding-bottom: var(--space-5);
+  }
+}

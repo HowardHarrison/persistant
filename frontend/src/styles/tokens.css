@@ -1,0 +1,50 @@
+/**
+ * Design tokens for Persistant.
+ * Keep visual decisions here so feature modules stay free of magic values.
+ */
+:root {
+  color-scheme: light;
+
+  --color-bg: #f6f4f1;
+  --color-surface: #ffffff;
+  --color-border: #e2ddd6;
+  --color-text: #1c1917;
+  --color-text-muted: #78716c;
+  --color-accent: #0f766e;
+  --color-accent-contrast: #ffffff;
+  --color-danger: #b91c1c;
+  --color-focus: #0d9488;
+
+  --font-sans: "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+  --font-mono: ui-monospace, "Cascadia Code", Consolas, monospace;
+
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.5rem;
+  --space-6: 2rem;
+
+  --radius-sm: 0.375rem;
+  --radius-md: 0.5rem;
+  --shell-sidebar-width: 15rem;
+  --shell-topbar-height: 3.5rem;
+  --shell-bottom-nav-height: 3.75rem;
+
+  --shadow-sm: 0 1px 2px rgb(28 25 23 / 0.06);
+}
+
+[data-theme='dark'] {
+  color-scheme: dark;
+
+  --color-bg: #121110;
+  --color-surface: #1c1917;
+  --color-border: #44403c;
+  --color-text: #f5f5f4;
+  --color-text-muted: #a8a29e;
+  --color-accent: #2dd4bf;
+  --color-accent-contrast: #042f2e;
+  --color-danger: #f87171;
+  --color-focus: #5eead4;
+  --shadow-sm: 0 1px 2px rgb(0 0 0 / 0.35);
+}
