@@ -37,6 +37,13 @@ from persistant.application.use_cases.progress import (
     UpdateJournalEntryUseCase,
 )
 from persistant.application.use_cases.sign_up import SignUpUseCase
+from persistant.application.use_cases.study_notes import (
+    CreateStudyNoteUseCase,
+    DeleteStudyNoteUseCase,
+    GetStudyNoteUseCase,
+    ListStudyNotesUseCase,
+    UpdateStudyNoteUseCase,
+)
 from persistant.config import Settings, get_settings
 from persistant.domain.exceptions import AppError, UnauthenticatedError
 from persistant.domain.ports.ai_credential_repository_port import AiCredentialRepositoryPort
@@ -48,6 +55,7 @@ from persistant.domain.ports.progress_repository_port import (
 )
 from persistant.domain.ports.secret_cipher_port import SecretCipherPort
 from persistant.domain.ports.session_repository_port import SessionRepositoryPort
+from persistant.domain.ports.study_note_repository_port import StudyNoteRepositoryPort
 from persistant.domain.ports.user_repository_port import UserRepositoryPort
 from persistant.infrastructure.persistence.database import (
     create_engine,
@@ -64,6 +72,9 @@ from persistant.infrastructure.persistence.memory_progress_repository import (
 from persistant.infrastructure.persistence.memory_session_repository import (
     InMemorySessionRepository,
 )
+from persistant.infrastructure.persistence.memory_study_note_repository import (
+    InMemoryStudyNoteRepository,
+)
 from persistant.infrastructure.persistence.memory_user_repository import (
     InMemoryUserRepository,
 )
@@ -75,6 +86,9 @@ from persistant.infrastructure.persistence.postgres_progress_repository import (
     PostgresCalendarActivityRepository,
     PostgresHabitRepository,
     PostgresJournalEntryRepository,
+)
+from persistant.infrastructure.persistence.postgres_study_note_repository import (
+    PostgresStudyNoteRepository,
 )
 from persistant.infrastructure.persistence.postgres_user_repository import (
     PostgresUserRepository,
@@ -383,6 +397,59 @@ def get_delete_journal_entry_use_case(request: Request) -> DeleteJournalEntryUse
     )
 
 
+def get_study_note_repository(request: Request) -> StudyNoteRepositoryPort:
+    """Resolve study note repository."""
+    repo = getattr(request.app.state, "study_note_repository", None)
+    if repo is None:
+        raise RuntimeError("Study note repository is not configured.")
+    return repo  # type: ignore[no-any-return]
+
+
+def get_list_study_notes_use_case(request: Request) -> ListStudyNotesUseCase:
+    """Construct list study notes use case."""
+    return ListStudyNotesUseCase(
+        users=get_user_repository(request),
+        sessions=get_session_repository(request),
+        notes=get_study_note_repository(request),
+    )
+
+
+def get_get_study_note_use_case(request: Request) -> GetStudyNoteUseCase:
+    """Construct get study note use case."""
+    return GetStudyNoteUseCase(
+        users=get_user_repository(request),
+        sessions=get_session_repository(request),
+        notes=get_study_note_repository(request),
+    )
+
+
+def get_create_study_note_use_case(request: Request) -> CreateStudyNoteUseCase:
+    """Construct create study note use case."""
+    return CreateStudyNoteUseCase(
+        users=get_user_repository(request),
+        sessions=get_session_repository(request),
+        notes=get_study_note_repository(request),
+    )
+
+
+def get_update_study_note_use_case(request: Request) -> UpdateStudyNoteUseCase:
+    """Construct update study note use case."""
+    return UpdateStudyNoteUseCase(
+        users=get_user_repository(request),
+        sessions=get_session_repository(request),
+        notes=get_study_note_repository(request),
+    )
+
+
+def get_delete_study_note_use_case(request: Request) -> DeleteStudyNoteUseCase:
+    """Construct delete study note use case."""
+    return DeleteStudyNoteUseCase(
+        users=get_user_repository(request),
+        sessions=get_session_repository(request),
+        notes=get_study_note_repository(request),
+    )
+
+
 def _resolve_fernet_key(settings: Settings) -> str:
     """Return a Fernet key from settings, or an ephemeral key for memory mode."""
     if settings.secrets_fernet_key.strip():
@@ -435,6 +502,9 @@ async def app_lifespan(app: FastAPI) -> AsyncIterator[None]:
         app.state.journal_repository = (
             overrides.get("journal_repository") or InMemoryJournalEntryRepository()
         )
+        app.state.study_note_repository = (
+            overrides.get("study_note_repository") or InMemoryStudyNoteRepository()
+        )
     elif settings.persistence_backend == "postgres":
         engine, session_factory = await _init_postgres(settings)
         app.state.db_engine = engine
@@ -447,12 +517,14 @@ async def app_lifespan(app: FastAPI) -> AsyncIterator[None]:
         app.state.calendar_repository = PostgresCalendarActivityRepository(session_factory)
         app.state.habit_repository = PostgresHabitRepository(session_factory)
         app.state.journal_repository = PostgresJournalEntryRepository(session_factory)
+        app.state.study_note_repository = PostgresStudyNoteRepository(session_factory)
     else:
         app.state.user_repository = InMemoryUserRepository()
         app.state.ai_credential_repository = InMemoryAiCredentialRepository(cipher)
         app.state.calendar_repository = InMemoryCalendarActivityRepository()
         app.state.habit_repository = InMemoryHabitRepository()
         app.state.journal_repository = InMemoryJournalEntryRepository()
+        app.state.study_note_repository = InMemoryStudyNoteRepository()
 
     try:
         yield

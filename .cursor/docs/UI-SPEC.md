@@ -59,7 +59,15 @@ Self-improvement dashboard: Brilliant-like structure, Duolingo-like motivational
 | `/progress/habits` | Habit list; create; once-per-day check-in; delete |
 | `/progress/notes` | Life journal (not Study Notes): list + create/edit/delete |
 
-States: Loading · Empty · Error · Success on each page.
+## Study Notes `/study-notes` (APPROVED)
+
+| Block | Behavior |
+|-------|----------|
+| List | Search (`q`) over title/subject/body blocks; open note |
+| Editor | Title, optional subject/tag, ordered blocks |
+| Blocks | heading, paragraph, bullets, code — add/remove/reorder |
+| Actions | Create, save, delete |
+| States | Loading · Empty · Error · Success |
 
 ## UI gate
 

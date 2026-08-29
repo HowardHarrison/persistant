@@ -209,11 +209,50 @@ Journal under `/progress/notes` is **life journaling**, not Study Notes.
 `PATCH /progress/journal/{id}` → `200`  
 `DELETE /progress/journal/{id}` → `204`
 
+## Study Notes
+
+**Status:** APPROVED  
+Auth: Bearer. Learning notes with structured blocks (not life journal).
+
+### Block shape
+
+```json
+{ "id": "uuid", "type": "heading|paragraph|bullets|code", "text": "...", "items": ["..."], "language": "python" }
+```
+
+- `heading` / `paragraph`: require `text`
+- `bullets`: require `items` (string array)
+- `code`: require `text`; optional `language`
+
+### Endpoints
+
+`GET /study-notes?q=` → `{ "notes": [{ "id", "title", "subject", "preview", "updated_at" }] }`  
+`POST /study-notes` `{ title, subject?, blocks }` → `201` full note  
+`GET /study-notes/{id}` → full note  
+`PATCH /study-notes/{id}` → full note  
+`DELETE /study-notes/{id}` → `204`
+
+Full note:
+
+```json
+{
+  "id": "uuid",
+  "title": "string",
+  "subject": "string|null",
+  "blocks": [],
+  "created_at": "...",
+  "updated_at": "..."
+}
+```
+
+`q` filters title, subject, and block text/items (case-insensitive).
+
 ## Planned (not frozen)
 
 - Persist sessions in Postgres
 - Habits 12-week heatmap
-- Wire Progress data into Dashboard overview
-- Study Notes module (separate from journal)
+- Wire Progress / Study Notes into Dashboard overview
+- AI summarize for study notes
+- pgvector search
 
 Mark new endpoints **DRAFT** here before FE/BE parallel work.

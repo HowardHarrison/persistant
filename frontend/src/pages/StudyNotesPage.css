@@ -1,0 +1,214 @@
+.study-notes {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+}
+
+.study-notes__header h1 {
+  margin: 0 0 var(--space-2);
+  font-size: 1.75rem;
+}
+
+.study-notes__lede {
+  margin: 0;
+  color: var(--color-text-muted);
+  max-width: 40rem;
+}
+
+.study-notes__error {
+  margin: 0;
+  color: var(--color-danger);
+  font-weight: 600;
+}
+
+.study-notes__layout {
+  display: grid;
+  grid-template-columns: minmax(14rem, 18rem) minmax(0, 1fr);
+  gap: var(--space-4);
+  align-items: start;
+}
+
+.study-notes__sidebar,
+.study-notes__editor {
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  padding: var(--space-4);
+  box-shadow: var(--shadow-sm);
+}
+
+.study-notes__sidebar {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.study-notes__search {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.study-notes__label {
+  font-weight: 600;
+  margin-top: var(--space-2);
+}
+
+.study-notes__input,
+.study-notes__textarea {
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-bg);
+  color: var(--color-text);
+  padding: var(--space-3);
+  width: 100%;
+}
+
+.study-notes__textarea {
+  min-height: 5rem;
+  resize: vertical;
+}
+
+.study-notes__textarea--heading {
+  font-family: var(--font-display);
+  font-size: 1.2rem;
+  font-weight: 700;
+  min-height: 3rem;
+}
+
+.study-notes__list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  max-height: 28rem;
+  overflow: auto;
+}
+
+.study-notes__list-item {
+  width: 100%;
+  text-align: left;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-bg);
+  padding: var(--space-3);
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  color: var(--color-text);
+}
+
+.study-notes__list-item--active {
+  border-color: var(--color-accent);
+  background: var(--color-accent-soft);
+}
+
+.study-notes__tag {
+  display: inline-flex;
+  align-self: flex-start;
+  padding: 0.15rem 0.5rem;
+  border-radius: var(--radius-pill);
+  background: var(--color-surface-muted);
+  color: var(--color-accent);
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
+.study-notes__preview {
+  color: var(--color-text-muted);
+  font-size: 0.85rem;
+}
+
+.study-notes__muted {
+  margin: 0;
+  color: var(--color-text-muted);
+}
+
+.study-notes__editor {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.study-notes__blocks-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  margin-top: var(--space-3);
+}
+
+.study-notes__blocks-header h2 {
+  margin: 0;
+  font-size: 1.05rem;
+}
+
+.study-notes__block-add {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+}
+
+.study-notes__block {
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  padding: var(--space-3);
+  background: var(--color-bg);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin-top: var(--space-2);
+}
+
+.study-notes__block-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+  align-items: center;
+}
+
+.study-notes__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-top: var(--space-4);
+}
+
+.study-notes__btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0.5rem 0.9rem;
+  border-radius: var(--radius-pill);
+  border: 1px solid transparent;
+  background: var(--color-accent);
+  color: var(--color-accent-contrast);
+  font-weight: 600;
+  font-size: 0.875rem;
+}
+
+.study-notes__btn:disabled {
+  opacity: 0.7;
+  cursor: not-allowed;
+}
+
+.study-notes__btn--ghost {
+  background: transparent;
+  border-color: var(--color-border);
+  color: var(--color-text);
+}
+
+.study-notes__btn--danger {
+  background: transparent;
+  border-color: var(--color-border);
+  color: var(--color-danger);
+}
+
+@media (max-width: 860px) {
+  .study-notes__layout {
+    grid-template-columns: 1fr;
+  }
+}
