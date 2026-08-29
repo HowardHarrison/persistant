@@ -38,6 +38,18 @@ Self-improvement dashboard: Brilliant-like structure, Duolingo-like motivational
 | Status | “Not configured” or “Configured · openai · hint” — never show full key after save |
 | States | Loading status · Saving · Error · Success toast/message |
 
+## Dashboard `/` (APPROVED)
+
+| Block | Behavior |
+|-------|----------|
+| Greeting | Time-of-day hello + `display_name` from API |
+| Motivation | Streak days + XP chips from API |
+| Continue | CTA from `continue` or empty/disabled state |
+| Today’s plan | List bound to `today_plan` (empty copy when `[]`) |
+| Habits today | Rows/chips bound to `habits` |
+| Recent notes | Links bound to `recent_notes` |
+| States | Loading · Empty sections · Error · Success |
+
 ## States to plan per interactive page
 
 Loading · Empty · Error · Success — placeholders OK until feature build.

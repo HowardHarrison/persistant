@@ -102,10 +102,40 @@ Errors: `401 UNAUTHENTICATED`, `422 VALIDATION_ERROR`.
 
 Success `204` empty body.
 
+## Dashboard
+
+**Status:** APPROVED  
+Auth: `Authorization: Bearer <access_token>`
+
+### GET `/dashboard`
+
+Success `200`:
+
+```json
+{
+  "display_name": "string",
+  "streak_days": 0,
+  "xp": 0,
+  "continue": null,
+  "today_plan": [],
+  "habits": [],
+  "recent_notes": []
+}
+```
+
+| Field | Type | Notes |
+|-------|------|--------|
+| `continue` | `{ "title", "href" } \| null` | Primary CTA; null when empty |
+| `today_plan[]` | `{ "id", "title", "done" }` | Today's checklist |
+| `habits[]` | `{ "id", "name", "completed" }` | Habit track for today |
+| `recent_notes[]` | `{ "id", "title", "href" }` | Recent study notes |
+
+MVP stub returns the caller's `display_name` with zeros/empty arrays until domain data exists.
+
 ## Planned (not frozen)
 
 - Persist sessions in Postgres (users + AI credentials are Postgres when `PERSISTENCE_BACKEND=postgres`)
-- Progress / habits / notes / chat HTTP resources
-- Streak & XP read models for top bar
+- Progress / habits / notes / chat write APIs (dashboard will consume real data)
+- Streak & XP persistence for top bar
 
 Mark new endpoints **DRAFT** here before FE/BE parallel work.

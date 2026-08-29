@@ -15,6 +15,7 @@ from persistant.application.use_cases.ai_credentials import (
     GetDecryptedAiApiKeyUseCase,
     SaveAiCredentialUseCase,
 )
+from persistant.application.use_cases.get_dashboard import GetDashboardUseCase
 from persistant.application.use_cases.get_health import GetHealthUseCase
 from persistant.application.use_cases.get_me import GetMeUseCase
 from persistant.application.use_cases.log_in import LogInUseCase
@@ -189,6 +190,14 @@ def get_delete_ai_credential_use_case(request: Request) -> DeleteAiCredentialUse
 def get_decrypted_ai_api_key_use_case(request: Request) -> GetDecryptedAiApiKeyUseCase:
     """Construct the decrypt-for-AI use case (never expose via HTTP)."""
     return GetDecryptedAiApiKeyUseCase(credentials=get_ai_credential_repository(request))
+
+
+def get_get_dashboard_use_case(request: Request) -> GetDashboardUseCase:
+    """Construct the dashboard overview use case."""
+    return GetDashboardUseCase(
+        users=get_user_repository(request),
+        sessions=get_session_repository(request),
+    )
 
 
 def _resolve_fernet_key(settings: Settings) -> str:
