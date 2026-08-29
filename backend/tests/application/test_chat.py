@@ -1,26 +1,26 @@
 """ChatUseCase unit tests with a fake LLM port."""
 
 from collections.abc import Sequence
+from datetime import UTC, datetime, timedelta
 from uuid import uuid4
 
 import pytest
 
-from persistant.application.use_cases.ai_credentials import GetDecryptedAiApiKeyUseCase
+from persistant.application.auth_helpers import hash_token
 from persistant.application.use_cases.chat import (
     ChatHistoryTurn,
     ChatRequest,
     ChatUseCase,
 )
-from persistant.domain.exceptions import AiKeyRequiredError, NotFoundError
-from persistant.domain.entities.session import Session
+from persistant.domain.entities.auth_session import AuthSession
 from persistant.domain.entities.user import User
+from persistant.domain.exceptions import AiKeyRequiredError, NotFoundError
 from persistant.infrastructure.persistence.memory_session_repository import (
     InMemorySessionRepository,
 )
 from persistant.infrastructure.persistence.memory_user_repository import (
     InMemoryUserRepository,
 )
-from persistant.application.auth_helpers import hash_token
 
 
 class _FakeLlm:
@@ -44,7 +44,7 @@ class _FakeDecrypt:
     def __init__(self, key: str | None) -> None:
         self._key = key
 
-    async def execute(self, user_id):  # noqa: ANN001
+    async def execute(self, user_id):  # noqa: ANN001, ARG002
         if self._key is None:
             raise NotFoundError("AI API key is not configured.")
         return self._key
@@ -55,16 +55,14 @@ async def _seed_user_session() -> tuple[InMemoryUserRepository, InMemorySessionR
     users = InMemoryUserRepository()
     sessions = InMemorySessionRepository()
     user = User(
-        id=uuid4(),
         email="chat@example.com",
         password_hash="hash",
         display_name="Chat User",
+        id=uuid4(),
     )
     await users.add(user)
     token = "test-access-token"
-    from datetime import UTC, datetime, timedelta
-
-    session = Session(
+    session = AuthSession(
         id=uuid4(),
         user_id=user.id,
         token_hash=hash_token(token),
@@ -90,7 +88,10 @@ async def test_chat_use_case_delegates_to_llm() -> None:
         ChatRequest(
             access_token=token,
             message="hello",
-            history=[ChatHistoryTurn(role="user", content="hi"), ChatHistoryTurn(role="assistant", content="hey")],
+            history=[
+                ChatHistoryTurn(role="user", content="hi"),
+                ChatHistoryTurn(role="assistant", content="hey"),
+            ],
         )
     )
     assert response.reply == "echo:hello"
