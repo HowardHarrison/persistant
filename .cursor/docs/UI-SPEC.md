@@ -1,6 +1,6 @@
 # UI-SPEC.md
 
-**Status:** APPROVED (shell + dashboard + settings + profile + progress)  
+**Status:** APPROVED (shell + dashboard + settings + profile + progress + chat)  
 **Owners:** Solution Architect (IA), Frontend (visual)
 
 ## Product UI direction
@@ -78,6 +78,17 @@ Self-improvement dashboard: Brilliant-like structure, Duolingo-like motivational
 | Blocks | heading, paragraph, bullets, code — add/remove/reorder |
 | Actions | Create, save, delete |
 | States | Loading · Empty · Error · Success |
+
+## Chat `/chat` (APPROVED)
+
+| Block | Behavior |
+|-------|----------|
+| Gate | On load: `GET /settings/ai-credential`. If `configured === false`, show empty state + CTA to `/settings` (no composer) |
+| Thread | In-session only (refresh clears). User/assistant bubbles; scroll to latest |
+| Composer | Text input + Send; disabled while sending or when gated |
+| Send | `POST /chat/messages` with `message` + prior turns as `history` |
+| Errors | Show inline: missing key (`AI_KEY_REQUIRED` → prompt Settings), validation, LLM failure |
+| States | Checking key · Gated · Idle · Sending · Error |
 
 ## UI gate
 

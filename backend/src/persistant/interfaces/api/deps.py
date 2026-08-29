@@ -15,6 +15,7 @@ from persistant.application.use_cases.ai_credentials import (
     GetDecryptedAiApiKeyUseCase,
     SaveAiCredentialUseCase,
 )
+from persistant.application.use_cases.chat import ChatUseCase, LlmFactory
 from persistant.application.use_cases.get_dashboard import GetDashboardUseCase
 from persistant.application.use_cases.get_health import GetHealthUseCase
 from persistant.application.use_cases.get_me import GetMeUseCase
@@ -53,6 +54,7 @@ from persistant.config import Settings, get_settings
 from persistant.domain.exceptions import AppError, UnauthenticatedError
 from persistant.domain.ports.ai_credential_repository_port import AiCredentialRepositoryPort
 from persistant.domain.ports.avatar_storage_port import AvatarStoragePort
+from persistant.domain.ports.llm_port import LlmPort
 from persistant.domain.ports.password_hasher_port import PasswordHasherPort
 from persistant.domain.ports.progress_repository_port import (
     CalendarActivityRepositoryPort,
@@ -63,6 +65,7 @@ from persistant.domain.ports.secret_cipher_port import SecretCipherPort
 from persistant.domain.ports.session_repository_port import SessionRepositoryPort
 from persistant.domain.ports.study_note_repository_port import StudyNoteRepositoryPort
 from persistant.domain.ports.user_repository_port import UserRepositoryPort
+from persistant.infrastructure.ai.langchain_llm import LangChainLlmAdapter
 from persistant.infrastructure.persistence.database import (
     create_engine,
     create_session_factory,
@@ -491,6 +494,33 @@ def get_delete_study_note_use_case(request: Request) -> DeleteStudyNoteUseCase:
     )
 
 
+def get_llm_factory(request: Request) -> LlmFactory:
+    """Return a factory that builds an LLM adapter from a decrypted API key.
+
+    Tests may override via ``app.state.llm_factory`` (set in bootstrap).
+    """
+    override = getattr(request.app.state, "llm_factory", None)
+    if override is not None:
+        return override  # type: ignore[no-any-return]
+
+    settings = get_app_settings(request)
+
+    def factory(api_key: str) -> LlmPort:
+        return LangChainLlmAdapter(settings=settings, api_key=api_key)
+
+    return factory
+
+
+def get_chat_use_case(request: Request) -> ChatUseCase:
+    """Construct the chat use case with per-request LLM factory wiring."""
+    return ChatUseCase(
+        users=get_user_repository(request),
+        sessions=get_session_repository(request),
+        decrypt_key=get_decrypted_ai_api_key_use_case(request),
+        llm_factory=get_llm_factory(request),
+    )
+
+
 def _resolve_fernet_key(settings: Settings) -> str:
     """Return a Fernet key from settings, or an ephemeral key for memory mode."""
     if settings.secrets_fernet_key.strip():
@@ -537,6 +567,7 @@ async def app_lifespan(app: FastAPI) -> AsyncIterator[None]:
         storage_dir=settings.avatar_storage_dir,
         url_prefix=f"{settings.api_prefix.rstrip('/')}/media/avatars",
     )
+    app.state.llm_factory = overrides.get("llm_factory")
 
     engine: AsyncEngine | None = None
     if overrides.get("user_repository") is not None:
@@ -592,6 +623,7 @@ def bootstrap_auth_state(
     password_hasher: PasswordHasherPort | None = None,
     ai_credential_repository: AiCredentialRepositoryPort | None = None,
     secret_cipher: SecretCipherPort | None = None,
+    llm_factory: LlmFactory | None = None,
 ) -> None:
     """Attach settings and optional test overrides; lifespan wires defaults.
 
@@ -603,6 +635,7 @@ def bootstrap_auth_state(
         password_hasher: Optional override (tests).
         ai_credential_repository: Optional override (tests).
         secret_cipher: Optional override (tests).
+        llm_factory: Optional LLM factory override (tests; avoids real OpenAI).
     """
     app_state.settings = settings
     app_state._bootstrap_overrides = {
@@ -611,4 +644,5 @@ def bootstrap_auth_state(
         "password_hasher": password_hasher,
         "ai_credential_repository": ai_credential_repository,
         "secret_cipher": secret_cipher,
+        "llm_factory": llm_factory,
     }

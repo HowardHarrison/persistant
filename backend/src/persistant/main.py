@@ -7,17 +7,23 @@ import uvicorn
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
+from persistant.application.use_cases.chat import LlmFactory
 from persistant.config import Settings, get_settings
 from persistant.interfaces.api.deps import app_lifespan, bootstrap_auth_state
 from persistant.interfaces.api.errors import register_exception_handlers
 from persistant.interfaces.api.router import api_router
 
 
-def create_app(settings: Settings | None = None) -> FastAPI:
+def create_app(
+    settings: Settings | None = None,
+    *,
+    llm_factory: LlmFactory | None = None,
+) -> FastAPI:
     """Create and configure the FastAPI application.
 
     Args:
         settings: Optional settings override (useful in tests).
+        llm_factory: Optional LLM factory override (tests; avoids real OpenAI).
 
     Returns:
         FastAPI: Configured application instance.
@@ -35,7 +41,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         debug=cfg.debug,
         lifespan=lifespan,
     )
-    bootstrap_auth_state(app.state, settings=cfg)
+    bootstrap_auth_state(app.state, settings=cfg, llm_factory=llm_factory)
     register_exception_handlers(app)
     app.add_middleware(
         CORSMiddleware,

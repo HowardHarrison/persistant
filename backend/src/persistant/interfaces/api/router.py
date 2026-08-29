@@ -4,6 +4,7 @@ from fastapi import APIRouter
 
 from persistant.interfaces.api import (
     auth,
+    chat,
     dashboard,
     health,
     media,
@@ -20,3 +21,4 @@ api_router.include_router(settings.router)
 api_router.include_router(dashboard.router)
 api_router.include_router(progress.router)
 api_router.include_router(study_notes.router)
+api_router.include_router(chat.router)

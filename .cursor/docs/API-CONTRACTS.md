@@ -294,12 +294,57 @@ Full note:
 
 `q` filters title, subject, and block text/items (case-insensitive).
 
+## Chat
+
+**Status:** APPROVED  
+Auth: Bearer on all routes.  
+Uses the caller's encrypted AI API key from Settings. **No server-side conversation persistence** (MVP); client may send optional `history` for multi-turn context. Not RAG.
+
+### POST `/chat/messages`
+
+Request:
+
+```json
+{
+  "message": "string",
+  "history": [
+    { "role": "user", "content": "string" },
+    { "role": "assistant", "content": "string" }
+  ]
+}
+```
+
+| Field | Rules |
+|-------|--------|
+| `message` | Required; 1–4000 chars after trim |
+| `history` | Optional; max 40 turns; each `role` is `user` or `assistant`; each `content` 1–4000 chars |
+
+Success `200`:
+
+```json
+{
+  "reply": "string"
+}
+```
+
+Errors:
+
+| Status | Code | When |
+|--------|------|------|
+| `401` | `UNAUTHENTICATED` | Missing/invalid session |
+| `403` | `AI_KEY_REQUIRED` | No AI credential configured for the user |
+| `422` | `VALIDATION_ERROR` | Bad message/history |
+| `502` | `LLM_ERROR` | Provider/network/model failure |
+
+Plaintext API keys are never returned. Decrypt only in-process for the LLM call.
+
 ## Planned (not frozen)
 
 - Persist sessions in Postgres
 - Habits 12-week heatmap
 - Wire Progress / Study Notes into Dashboard overview
 - AI summarize for study notes
-- pgvector search
+- pgvector / RAG chat
+- Streaming chat (SSE)
 
 Mark new endpoints **DRAFT** here before FE/BE parallel work.

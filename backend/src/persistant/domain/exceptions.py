@@ -43,3 +43,23 @@ class NotFoundError(AppError):
 
     def __init__(self, message: str = "Resource not found.") -> None:
         super().__init__("NOT_FOUND", message, 404)
+
+
+class AiKeyRequiredError(AppError):
+    """Raised when the caller has not configured an AI API key."""
+
+    def __init__(
+        self,
+        message: str = "Configure an AI API key in Settings before chatting.",
+    ) -> None:
+        super().__init__("AI_KEY_REQUIRED", message, 403)
+
+
+class LlmError(AppError):
+    """Raised when the LLM provider fails (network, auth, model, etc.)."""
+
+    def __init__(
+        self,
+        message: str = "The AI provider failed to generate a reply.",
+    ) -> None:
+        super().__init__("LLM_ERROR", message, 502)

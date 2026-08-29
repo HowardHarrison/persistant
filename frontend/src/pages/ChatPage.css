@@ -1,0 +1,211 @@
+.chat {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+  min-height: min(32rem, calc(100vh - 10rem));
+}
+
+.chat__header h1 {
+  margin: 0 0 var(--space-2);
+  font-size: 1.75rem;
+}
+
+.chat__lede {
+  margin: 0;
+  color: var(--color-text-muted);
+  max-width: 36rem;
+}
+
+.chat__panel {
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-sm);
+}
+
+.chat__panel--status,
+.chat__panel--gate {
+  padding: var(--space-5);
+  max-width: 28rem;
+}
+
+.chat__panel--gate h2 {
+  margin: 0 0 var(--space-3);
+  font-size: 1.1rem;
+}
+
+.chat__panel--thread {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: min(28rem, calc(100vh - 14rem));
+  max-height: calc(100vh - 12rem);
+  overflow: hidden;
+}
+
+.chat__thread {
+  flex: 1;
+  overflow-y: auto;
+  padding: var(--space-4);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.chat__welcome {
+  margin: 0;
+  padding: var(--space-4);
+  color: var(--color-text-muted);
+  text-align: center;
+  line-height: 1.5;
+}
+
+.chat__messages {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.chat__bubble {
+  max-width: min(85%, 36rem);
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-md);
+  border: 1px solid var(--color-border);
+}
+
+.chat__bubble--user {
+  align-self: flex-end;
+  background: var(--color-accent-soft);
+  border-color: color-mix(in srgb, var(--color-accent) 25%, var(--color-border));
+}
+
+.chat__bubble--assistant {
+  align-self: flex-start;
+  background: var(--color-surface-muted);
+}
+
+.chat__bubble-role {
+  display: block;
+  margin-bottom: var(--space-1);
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  color: var(--color-text-muted);
+}
+
+.chat__bubble-text {
+  margin: 0;
+  white-space: pre-wrap;
+  word-break: break-word;
+  line-height: 1.45;
+}
+
+.chat__thinking {
+  margin: 0;
+  padding-inline: var(--space-1);
+}
+
+.chat__muted {
+  margin: 0 0 var(--space-4);
+  color: var(--color-text-muted);
+  font-size: 0.95rem;
+}
+
+.chat__error {
+  margin: 0;
+  padding: 0 var(--space-4) var(--space-2);
+  color: var(--color-danger);
+  font-weight: 600;
+  font-size: 0.95rem;
+}
+
+.chat__inline-link {
+  color: var(--color-accent);
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 0.15em;
+}
+
+.chat__composer {
+  display: flex;
+  gap: var(--space-2);
+  align-items: flex-end;
+  padding: var(--space-3) var(--space-4) var(--space-4);
+  border-top: 1px solid var(--color-border);
+  background: var(--color-surface);
+  position: sticky;
+  bottom: 0;
+}
+
+.chat__textarea {
+  flex: 1;
+  min-width: 0;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-bg);
+  color: var(--color-text);
+  padding: var(--space-3);
+  font: inherit;
+  resize: none;
+  min-height: 2.75rem;
+  max-height: 8rem;
+}
+
+.chat__textarea:disabled {
+  opacity: 0.75;
+  cursor: not-allowed;
+}
+
+.chat__button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--radius-pill);
+  padding: 0.55rem 1.1rem;
+  font-weight: 600;
+  border: 1px solid transparent;
+  text-decoration: none;
+  flex-shrink: 0;
+  cursor: pointer;
+}
+
+.chat__button:disabled {
+  opacity: 0.7;
+  cursor: not-allowed;
+}
+
+.chat__button--primary {
+  background: var(--color-accent);
+  color: var(--color-accent-contrast);
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+@media (max-width: 899px) {
+  .chat__panel--thread {
+    max-height: calc(100vh - 11rem - var(--shell-bottom-nav-height));
+    min-height: 20rem;
+  }
+
+  .chat__composer {
+    flex-wrap: wrap;
+  }
+
+  .chat__button--primary {
+    width: 100%;
+  }
+}

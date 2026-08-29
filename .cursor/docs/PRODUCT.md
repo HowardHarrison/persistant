@@ -16,10 +16,11 @@ Persistant is a **self-improvement study workspace**: plan the day, track habits
 
 | In | Out (later) |
 |----|-------------|
-| Auth (signup/login/session) | Social / OAuth |
+| Auth (signup/login/session); profile name/avatar | Social / OAuth; email change |
 | App shell (sidebar, top bar, mobile nav) | Native mobile apps |
-| Settings: profile (display name + avatar) + encrypted AI API key | Email change; multi-provider vault UI |
-| Placeholder feature pages (progress, notes, chat) | Full RAG chat + pgvector search |
+| Settings: profile + encrypted AI API key | Multi-provider vault UI |
+| Chat (gated on AI key; session-only thread) | Full RAG chat + pgvector; persisted history; streaming |
+| Progress, Study Notes | — |
 | Docker stack (db, api, web) | Cloud production hardening |
 | Mock streak/XP in top bar | Real gamification persistence |
 
