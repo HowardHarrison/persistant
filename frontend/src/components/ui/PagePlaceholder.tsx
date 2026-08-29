@@ -2,6 +2,8 @@
  * Placeholder page used until feature modules are implemented.
  */
 
+import './PagePlaceholder.css'
+
 type PagePlaceholderProps = {
   title: string
   description: string

@@ -4,13 +4,13 @@
 
 import { useState, type FormEvent } from 'react'
 import { Navigate, useNavigate, useSearchParams } from 'react-router-dom'
-import { useTheme } from '../../app/theme/ThemeContext'
-import { ROUTES } from '../../app/router/routes'
+import { useTheme } from '../app/theme/ThemeContext'
+import { ROUTES } from '../app/router/routes'
 import {
   hasSession,
   setSessionToken,
-} from '../../lib/auth/session'
-import { toggleTheme } from '../../lib/theme/theme'
+} from '../lib/auth/session'
+import { toggleTheme } from '../lib/theme/theme'
 import './SignInPage.css'
 
 /**
