@@ -2,22 +2,35 @@
   min-height: 100vh;
   display: flex;
   flex-direction: column;
+  background:
+    radial-gradient(ellipse 80% 50% at 100% -10%, color-mix(in srgb, var(--color-accent) 12%, transparent), transparent 55%),
+    radial-gradient(ellipse 60% 40% at -10% 20%, color-mix(in srgb, var(--color-xp) 10%, transparent), transparent 50%),
+    var(--color-bg);
 }
 
 .app-shell__body {
   display: flex;
   flex: 1;
   min-height: 0;
+  width: 100%;
 }
 
 .app-shell__main {
   flex: 1;
+  min-width: 0;
   padding: var(--space-5);
   padding-bottom: calc(var(--shell-bottom-nav-height) + var(--space-5));
 }
 
+.app-shell__main-inner {
+  width: 100%;
+  max-width: var(--shell-main-max-width);
+  margin-inline: auto;
+}
+
 @media (min-width: 900px) {
   .app-shell__main {
-    padding-bottom: var(--space-5);
+    padding: var(--space-6);
+    padding-bottom: var(--space-6);
   }
 }

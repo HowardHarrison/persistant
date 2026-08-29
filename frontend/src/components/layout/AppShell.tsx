@@ -21,7 +21,9 @@ export function AppShell() {
       <div className="app-shell__body">
         <Sidebar />
         <main className="app-shell__main" id="main-content">
-          <Outlet />
+          <div className="app-shell__main-inner">
+            <Outlet />
+          </div>
         </main>
       </div>
       <MobileBottomNav />

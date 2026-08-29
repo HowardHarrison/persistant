@@ -7,22 +7,38 @@
   grid-template-columns: repeat(5, 1fr);
   height: var(--shell-bottom-nav-height);
   border-top: 1px solid var(--color-border);
-  background: var(--color-surface);
+  background: color-mix(in srgb, var(--color-surface) 94%, transparent);
+  backdrop-filter: blur(10px);
+  padding-bottom: env(safe-area-inset-bottom, 0);
 }
 
 .mobile-bottom-nav__link {
-  display: grid;
-  place-items: center;
-  font-size: 0.75rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.15rem;
+  font-size: 0.7rem;
+  font-weight: 500;
   color: var(--color-text-muted);
-  padding: var(--space-2);
+  padding: var(--space-1);
   text-align: center;
+  transition: color var(--motion-fast);
+}
+
+.mobile-bottom-nav__icon {
+  width: 1.25rem;
+  height: 1.25rem;
+  transition: transform var(--motion-fast);
 }
 
 .mobile-bottom-nav__link--active {
-  color: var(--color-text);
-  background: color-mix(in srgb, var(--color-accent) 14%, transparent);
-  font-weight: 600;
+  color: var(--color-accent);
+  font-weight: 700;
+}
+
+.mobile-bottom-nav__link--active .mobile-bottom-nav__icon {
+  transform: translateY(-1px);
 }
 
 @media (min-width: 900px) {
