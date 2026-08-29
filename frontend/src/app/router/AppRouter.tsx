@@ -8,6 +8,7 @@ import { ChatPage } from '../../pages/ChatPage'
 import { DashboardPage } from '../../pages/DashboardPage'
 import { SettingsPage } from '../../pages/SettingsPage'
 import { SignInPage } from '../../pages/SignInPage'
+import { SignUpPage } from '../../pages/SignUpPage'
 import { StudyNotesPage } from '../../pages/StudyNotesPage'
 import { CalendarPage } from '../../pages/progress/CalendarPage'
 import { HabitsTrackPage } from '../../pages/progress/HabitsTrackPage'
@@ -23,6 +24,7 @@ export function AppRouter() {
   return (
     <Routes>
       <Route path={ROUTES.signIn} element={<SignInPage />} />
+      <Route path={ROUTES.signUp} element={<SignUpPage />} />
       <Route
         element={
           <RequireSession>

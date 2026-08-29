@@ -1,46 +1,58 @@
 /**
- * Sign-in gate for unsigned users (demo session placeholder).
+ * Sign-in gate for unsigned users (email / password).
  */
 
 import { useState, type FormEvent } from 'react'
-import { Navigate, useNavigate, useSearchParams } from 'react-router-dom'
+import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom'
 import { useTheme } from '../app/theme/ThemeContext'
 import { ROUTES } from '../app/router/routes'
-import {
-  hasSession,
-  setSessionToken,
-} from '../lib/auth/session'
+import { ApiError } from '../lib/api/client'
+import { logIn } from '../lib/api/auth'
+import { hasSession, setSessionToken } from '../lib/auth/session'
 import { toggleTheme } from '../lib/theme/theme'
 import './SignInPage.css'
 
 /**
- * Local sign-in page. Stores a client-side demo token until the backend
- * session endpoint is available.
+ * Public sign-in page. Calls ``POST /auth/login`` and stores the bearer token.
  */
 export function SignInPage() {
   const navigate = useNavigate()
   const [searchParams] = useSearchParams()
   const { theme, setTheme } = useTheme()
-  const [displayName, setDisplayName] = useState('')
+  const [email, setEmail] = useState('')
+  const [password, setPassword] = useState('')
   const [error, setError] = useState<string | null>(null)
+  const [submitting, setSubmitting] = useState(false)
 
   if (hasSession()) {
     const returnUrl = searchParams.get('returnUrl') || ROUTES.dashboard
     return <Navigate to={returnUrl} replace />
   }
 
-  const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
+  const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
-    const trimmed = displayName.trim()
-    if (!trimmed) {
-      setError('Display name is required.')
+    const trimmedEmail = email.trim()
+    if (!trimmedEmail || !password) {
+      setError('Email and password are required.')
       return
     }
 
-    // Temporary local token until POST /auth/session is wired.
-    setSessionToken(`demo.${encodeURIComponent(trimmed)}`)
-    const returnUrl = searchParams.get('returnUrl') || ROUTES.dashboard
-    navigate(returnUrl, { replace: true })
+    setSubmitting(true)
+    setError(null)
+    try {
+      const result = await logIn({ email: trimmedEmail, password })
+      setSessionToken(result.access_token)
+      const returnUrl = searchParams.get('returnUrl') || ROUTES.dashboard
+      navigate(returnUrl, { replace: true })
+    } catch (err) {
+      if (err instanceof ApiError) {
+        setError(err.message)
+      } else {
+        setError('Unable to sign in. Please try again.')
+      }
+    } finally {
+      setSubmitting(false)
+    }
   }
 
   return (
@@ -61,30 +73,58 @@ export function SignInPage() {
           Turn study notes and intentions into a clear daily plan.
         </p>
         <form className="sign-in__form" onSubmit={handleSubmit} noValidate>
-          <label className="sign-in__label" htmlFor="display-name">
-            Display name
+          <label className="sign-in__label" htmlFor="email">
+            Email
           </label>
           <input
-            id="display-name"
-            name="displayName"
+            id="email"
+            name="email"
+            type="email"
             className="sign-in__input"
-            value={displayName}
+            value={email}
             onChange={(event) => {
-              setDisplayName(event.target.value)
+              setEmail(event.target.value)
               if (error) setError(null)
             }}
-            autoComplete="nickname"
+            autoComplete="email"
             required
+          />
+          <label className="sign-in__label" htmlFor="password">
+            Password
+          </label>
+          <input
+            id="password"
+            name="password"
+            type="password"
+            className="sign-in__input"
+            value={password}
+            onChange={(event) => {
+              setPassword(event.target.value)
+              if (error) setError(null)
+            }}
+            autoComplete="current-password"
+            required
+            minLength={8}
           />
           {error ? (
             <p className="sign-in__error" role="alert">
               {error}
             </p>
           ) : null}
-          <button type="submit" className="sign-in__submit">
-            Sign in
+          <button
+            type="submit"
+            className="sign-in__submit"
+            disabled={submitting}
+          >
+            {submitting ? 'Signing in…' : 'Sign in'}
           </button>
         </form>
+        <p className="sign-in__footer">
+          New here?{' '}
+          <Link className="sign-in__link" to={ROUTES.signUp}>
+            Create an account
+          </Link>
+        </p>
       </div>
     </main>
   )

@@ -4,6 +4,7 @@
 
 import { Link } from 'react-router-dom'
 import { useTheme } from '../../app/theme/ThemeContext'
+import { logOut } from '../../lib/api/auth'
 import { clearSessionToken } from '../../lib/auth/session'
 import { toggleTheme } from '../../lib/theme/theme'
 import { ROUTES } from '../../app/router/routes'
@@ -23,9 +24,15 @@ export function TopBar({ onSignOut }: TopBarProps) {
     setTheme(toggleTheme(theme))
   }
 
-  const handleSignOut = () => {
-    clearSessionToken()
-    onSignOut?.()
+  const handleSignOut = async () => {
+    try {
+      await logOut()
+    } catch {
+      // Always clear local session even if the API revoke fails.
+    } finally {
+      clearSessionToken()
+      onSignOut?.()
+    }
   }
 
   return (

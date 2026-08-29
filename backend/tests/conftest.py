@@ -19,6 +19,8 @@ def settings() -> Settings:
         app_env="test",
         debug=True,
         api_prefix="/api/v1",
+        bcrypt_rounds=4,
+        session_ttl_seconds=3600,
     )
 
 

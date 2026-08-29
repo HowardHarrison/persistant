@@ -13,7 +13,7 @@ class Settings(BaseSettings):
 
     Attributes:
         app_name: Human-readable application name.
-        app_env: Deployment environment label (development, staging, production).
+        app_env: Deployment environment label.
         debug: Enables verbose error responses when True.
         api_prefix: URL prefix for versioned HTTP routes.
         host: Bind host for the ASGI server.
@@ -22,6 +22,9 @@ class Settings(BaseSettings):
         llm_provider: LangChain LLM provider identifier.
         llm_model: Default chat model name.
         embedding_model: Default embedding model name.
+        session_ttl_seconds: Auth session lifetime in seconds.
+        bcrypt_rounds: Bcrypt cost factor for password hashing.
+        cors_origins: Allowed browser origins (comma-separated in env).
     """
 
     model_config = SettingsConfigDict(
@@ -40,6 +43,17 @@ class Settings(BaseSettings):
     llm_provider: str = "openai"
     llm_model: str = "gpt-4o-mini"
     embedding_model: str = "text-embedding-3-small"
+    session_ttl_seconds: int = 86400
+    bcrypt_rounds: int = 12
+    cors_origins: str = "http://127.0.0.1:5173,http://localhost:5173"
+
+    def cors_origin_list(self) -> list[str]:
+        """Parse ``cors_origins`` into a list of allowed origins.
+
+        Returns:
+            list[str]: Non-empty origin strings.
+        """
+        return [origin.strip() for origin in self.cors_origins.split(",") if origin.strip()]
 
 
 @lru_cache

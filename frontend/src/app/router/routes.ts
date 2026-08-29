@@ -3,6 +3,7 @@
  */
 export const ROUTES = {
   signIn: '/sign-in',
+  signUp: '/sign-up',
   dashboard: '/',
   progress: {
     root: '/progress',

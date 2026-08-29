@@ -2,8 +2,11 @@
 
 import uvicorn
 from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
 
 from persistant.config import Settings, get_settings
+from persistant.interfaces.api.deps import bootstrap_auth_state
+from persistant.interfaces.api.errors import register_exception_handlers
 from persistant.interfaces.api.router import api_router
 
 
@@ -23,6 +26,15 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         debug=cfg.debug,
     )
     app.state.settings = cfg
+    bootstrap_auth_state(app.state, settings=cfg)
+    register_exception_handlers(app)
+    app.add_middleware(
+        CORSMiddleware,
+        allow_origins=cfg.cors_origin_list(),
+        allow_credentials=True,
+        allow_methods=["*"],
+        allow_headers=["*"],
+    )
     app.include_router(api_router, prefix=cfg.api_prefix)
     return app
 

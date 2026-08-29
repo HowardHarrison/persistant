@@ -54,13 +54,26 @@ See `.env.example`. Important keys:
 | Variable | Purpose |
 |----------|---------|
 | `DATABASE_URL` | Async SQLAlchemy URL (`postgresql+asyncpg://...`) |
+| `SESSION_TTL_SECONDS` | Auth session lifetime (default 86400) |
+| `BCRYPT_ROUNDS` | Password hash cost (use 4 in tests) |
+| `CORS_ORIGINS` | Comma-separated allowed frontend origins |
 | `LLM_PROVIDER` / `LLM_MODEL` | LangChain chat model (wired later) |
 | `EMBEDDING_MODEL` | Embedding model for RAG (wired later) |
 | `OPENAI_API_KEY` / etc. | Provider secrets — set in `.env` only |
 
+## Auth (public)
+
+| Method | Path | Notes |
+|--------|------|-------|
+| `POST` | `/api/v1/auth/signup` | Email + password + display_name → bearer token |
+| `POST` | `/api/v1/auth/login` | Email + password → bearer token |
+| `GET` | `/api/v1/auth/me` | Requires `Authorization: Bearer …` |
+| `DELETE` | `/api/v1/auth/session` | Revokes current session |
+
+Users/sessions are stored in-memory for the local MVP (reset on process restart).
+
 ## Next steps
 
-1. Provision PostgreSQL + enable `pgvector`
-2. Implement `PgVectorStoreAdapter` and migrations
-3. Wire `LangChainLlmAdapter` / `LangChainEmbeddingAdapter`
-4. Expose chat/RAG HTTP routes using `ChatUseCase`
+1. Persist users/sessions in PostgreSQL (`demo_sessions` / users table)
+2. Provision pgvector and wire LangChain adapters
+3. Expose chat/RAG HTTP routes using `ChatUseCase`

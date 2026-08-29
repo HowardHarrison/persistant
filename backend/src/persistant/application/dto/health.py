@@ -8,7 +8,7 @@ class HealthStatus:
     """Application health snapshot returned by the health use case.
 
     Attributes:
-        status: Overall health label (e.g. \"ok\").
+        status: Overall health label (e.g. ``ok``).
         app_name: Configured application name.
         environment: Current deployment environment.
         version: Package version string.

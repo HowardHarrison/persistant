@@ -1,5 +1,5 @@
 /**
- * Demo session storage for the local MVP gate.
+ * Session token storage for the authenticated workspace gate.
  * Token value comes from the backend; never hardcode credentials here.
  */
 
